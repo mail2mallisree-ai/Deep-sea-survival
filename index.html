@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#031726">
+    <title>Deep Sea Survival</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="game-shell" aria-label="Deep Sea Survival game">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Deep Sea Survival home">
+          <span class="brand-mark" aria-hidden="true">⌁</span>
+          <span>DEEP SEA <strong>SURVIVAL</strong></span>
+        </a>
+        <div class="depth-readout">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="depth">DEPTH&nbsp; 120 M</span>
+        </div>
+      </header>
+
+      <section class="game-panel" aria-label="Game screen">
+        <canvas id="game-canvas" aria-label="Underwater survival game. Use arrow keys or WASD to swim.">
+          Your browser does not support HTML canvas.
+        </canvas>
+
+        <div class="game-heading">
+          <span class="eyebrow">THE ABYSS • SECTOR 04</span>
+          <h1>Stay <em>afloat.</em></h1>
+          <p>Keep moving. Keep breathing.</p>
+        </div>
+
+        <aside class="survival-hud" aria-label="Survival status">
+          <div class="hud-row">
+            <div class="hud-label"><span class="hud-icon oxygen-icon" aria-hidden="true">◉</span> OXYGEN</div>
+            <span id="oxygen-value" class="hud-value">100%</span>
+          </div>
+          <div class="meter"><span id="oxygen-meter" class="meter-fill oxygen-fill"></span></div>
+          <div class="hud-row supplies-row">
+            <div class="hud-label"><span class="hud-icon" aria-hidden="true">◇</span> SUPPLIES</div>
+            <span id="supplies-value" class="hud-value">00</span>
+          </div>
+          <div class="hud-divider"></div>
+          <div class="hud-row timer-row">
+            <span class="hud-label">TIME BELOW</span>
+            <span id="elapsed-time" class="hud-value">00:00</span>
+          </div>
+        </aside>
+
+        <div class="location-tag" aria-hidden="true">
+          <span class="location-line"></span>
+          <span>PELAGIC ZONE</span>
+        </div>
+
+        <div class="controls-hint">
+          <span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span>
+          <span class="hint-copy">or arrow keys to swim</span>
+        </div>
+
+        <div id="game-over" class="game-over" hidden>
+          <span class="eyebrow">SIGNAL LOST</span>
+          <h2>Out of oxygen</h2>
+          <p>You survived for <span id="final-time">00:00</span>.</p>
+          <button id="restart-button" type="button">Dive again <span aria-hidden="true">↗</span></button>
+        </div>
+      </section>
+
+      <footer class="bottombar">
+        <span><span class="footer-dot"></span> DIVE SYSTEMS ONLINE</span>
+        <span class="footer-note">A LITTLE FURTHER INTO THE BLUE</span>
+        <span id="coordinates">04° 18' N&nbsp; / &nbsp;128° 42' W</span>
+      </footer>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>
