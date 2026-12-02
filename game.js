@@ -12,9 +12,14 @@ const suppliesValue = document.querySelector("#supplies-value");
 const depthReadout = document.querySelector("#depth");
 
 const keys = new Set();
-const diver = { x: 0.5, y: 0.54, radius: 15, speed: 0.26 };
+const diver = { x: 0.48, y: 0.59, radius: 23, speed: 0.26 };
 const supplies = [];
 const bubbles = [];
+const obstacles = [
+  { x: 0.35, y: 0.51, radius: 28, type: "rock" },
+  { x: 0.68, y: 0.39, radius: 23, type: "vent" },
+  { x: 0.79, y: 0.73, radius: 38, type: "wreck" }
+];
 let width = 0;
 let height = 0;
 let pixelRatio = 1;
@@ -50,13 +55,9 @@ function seedEnvironment() {
     });
   }
 
-  for (let i = 0; i < 3; i += 1) {
-    supplies.push({
-      x: width * (0.28 + Math.random() * 0.62),
-      y: height * (0.3 + Math.random() * 0.5),
-      collected: false
-    });
-  }
+  [[0.2, 0.72], [0.52, 0.27], [0.91, 0.48]].forEach(([x, y]) => {
+    supplies.push({ x: width * x, y: height * y, collected: false });
+  });
 }
 
 function formatTime(seconds) {
@@ -79,8 +80,19 @@ function update(delta) {
   if (keys.has("arrowdown") || keys.has("s")) dy += 1;
 
   const magnitude = Math.hypot(dx, dy) || 1;
-  diver.x = Math.min(0.94, Math.max(0.06, diver.x + (dx / magnitude) * diver.speed * delta));
-  diver.y = Math.min(0.88, Math.max(0.17, diver.y + (dy / magnitude) * diver.speed * delta));
+  const scale = Math.min(width, height) / 600;
+  const nextX = Math.min(1 - (diver.radius * scale) / width, Math.max((diver.radius * scale) / width, diver.x + (dx / magnitude) * diver.speed * delta));
+  const nextY = Math.min(1 - (diver.radius * scale) / height, Math.max((diver.radius * scale) / height, diver.y + (dy / magnitude) * diver.speed * delta));
+  const hitsObstacle = obstacles.some((obstacle) => {
+    const obstacleX = obstacle.x * width;
+    const obstacleY = obstacle.y * height;
+    const obstacleRadius = (obstacle.radius + diver.radius) * scale;
+    return Math.hypot(nextX * width - obstacleX, nextY * height - obstacleY) < obstacleRadius;
+  });
+  if (!hitsObstacle) {
+    diver.x = nextX;
+    diver.y = nextY;
+  }
 
   const diverX = diver.x * width;
   const diverY = diver.y * height;
@@ -108,61 +120,125 @@ function update(delta) {
 
 function drawBackground(time) {
   const gradient = context.createLinearGradient(0, 0, 0, height);
-  gradient.addColorStop(0, "#0b3e50");
-  gradient.addColorStop(0.48, "#082d3d");
-  gradient.addColorStop(1, "#041b2b");
+  gradient.addColorStop(0, "#0a3446");
+  gradient.addColorStop(0.42, "#062638");
+  gradient.addColorStop(1, "#020c18");
   context.fillStyle = gradient;
   context.fillRect(0, 0, width, height);
 
-  const glow = context.createRadialGradient(width * 0.69, height * 0.34, 3, width * 0.69, height * 0.34, width * 0.55);
-  glow.addColorStop(0, "rgba(91, 196, 180, 0.16)");
+  const glow = context.createRadialGradient(width * 0.51, height * 0.04, 0, width * 0.51, height * 0.12, width * 0.65);
+  glow.addColorStop(0, "rgba(103, 205, 198, 0.19)");
   glow.addColorStop(1, "rgba(31, 110, 125, 0)");
   context.fillStyle = glow;
   context.fillRect(0, 0, width, height);
 
   context.save();
-  context.globalAlpha = 0.08;
+  context.globalAlpha = 0.075;
   context.fillStyle = "#b9eee0";
-  for (let i = 0; i < 5; i += 1) {
-    const sway = Math.sin(time * 0.00028 + i * 1.6) * 38;
+  for (let i = 0; i < 6; i += 1) {
+    const startX = width * (0.16 + i * 0.14);
+    const sway = Math.sin(time * 0.0002 + i) * 18;
     context.beginPath();
-    context.moveTo(width * (0.48 + i * 0.12) + sway, 0);
-    context.lineTo(width * (0.53 + i * 0.12) + sway, 0);
-    context.lineTo(width * (0.68 + i * 0.1), height * 0.78);
-    context.lineTo(width * (0.61 + i * 0.1), height * 0.78);
+    context.moveTo(startX, 0);
+    context.lineTo(startX + width * 0.035, 0);
+    context.lineTo(startX + width * 0.2 + sway, height * 0.72);
+    context.lineTo(startX + width * 0.12 + sway, height * 0.72);
     context.closePath();
     context.fill();
   }
-  context.restore();
 
-  context.fillStyle = "#061722";
+  context.globalAlpha = 0.34;
+  context.fillStyle = "#0a2737";
   context.beginPath();
-  context.moveTo(0, height * 0.91);
-  for (let x = 0; x <= width + 15; x += 15) {
-    context.lineTo(x, height * 0.91 + Math.sin(x * 0.018) * 8 + Math.cos(x * 0.042) * 4);
+  context.moveTo(0, height * 0.76);
+  for (let x = 0; x <= width + 18; x += 18) {
+    context.lineTo(x, height * 0.76 + Math.sin(x * 0.009) * 18 + Math.cos(x * 0.021) * 9);
   }
   context.lineTo(width, height);
   context.lineTo(0, height);
   context.closePath();
   context.fill();
 
-  context.fillStyle = "rgba(8, 29, 37, 0.86)";
+  context.globalAlpha = 0.76;
+  context.fillStyle = "#03111c";
+  context.beginPath();
+  context.moveTo(0, height * 0.9);
+  for (let x = 0; x <= width + 14; x += 14) {
+    context.lineTo(x, height * 0.9 + Math.sin(x * 0.016) * 9 + Math.cos(x * 0.037) * 5);
+  }
+  context.lineTo(width, height);
+  context.lineTo(0, height);
+  context.closePath();
+  context.fill();
+
   for (let i = 0; i < 7; i += 1) {
-    const x = width * (0.08 + i * 0.15);
+    const x = width * (0.06 + i * 0.15);
     const baseY = height * (0.91 + Math.sin(i * 5) * 0.015);
-    context.beginPath();
-    context.ellipse(x, baseY + 9, 26 + (i % 3) * 12, 12, 0, Math.PI, 0);
-    context.fill();
     for (let frond = 0; frond < 3; frond += 1) {
-      const bend = Math.sin(time * 0.001 + i + frond) * 9;
+      const bend = Math.sin(time * 0.0007 + i + frond) * 7;
       context.beginPath();
-      context.moveTo(x + (frond - 1) * 7, baseY + 5);
-      context.quadraticCurveTo(x + bend + (frond - 1) * 14, baseY - 20, x + bend * 1.7 + (frond - 1) * 10, baseY - 43 - frond * 5);
+      context.moveTo(x + (frond - 1) * 6, baseY + 5);
+      context.quadraticCurveTo(x + bend + (frond - 1) * 12, baseY - 18, x + bend * 1.5 + (frond - 1) * 9, baseY - 38 - frond * 4);
       context.lineWidth = 2;
-      context.strokeStyle = "rgba(37, 116, 105, 0.55)";
+      context.strokeStyle = "rgba(35, 122, 112, 0.65)";
       context.stroke();
     }
   }
+  context.restore();
+}
+
+function drawObstacles() {
+  const scale = Math.min(width, height) / 600;
+  obstacles.forEach((obstacle, index) => {
+    const x = obstacle.x * width;
+    const y = obstacle.y * height;
+    context.save();
+    context.translate(x, y);
+    context.scale(scale, scale);
+
+    if (obstacle.type === "wreck") {
+      context.rotate(-0.12);
+      context.fillStyle = "rgba(2, 14, 23, 0.88)";
+      context.beginPath();
+      context.ellipse(0, 0, 39, 13, 0, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.moveTo(-33, 0);
+      context.lineTo(-49, -10);
+      context.lineTo(-47, 10);
+      context.closePath();
+      context.fill();
+      context.fillRect(-5, -18, 12, 7);
+      context.fillStyle = "rgba(57, 118, 119, 0.52)";
+      context.beginPath();
+      context.ellipse(19, -1, 5, 3, 0, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.ellipse(5, -1, 4, 3, 0, 0, Math.PI * 2);
+      context.fill();
+    } else {
+      const radius = obstacle.radius;
+      context.fillStyle = obstacle.type === "vent" ? "#101f28" : "#101c27";
+      context.beginPath();
+      context.moveTo(-radius, radius * 0.48);
+      context.lineTo(-radius * 0.75, -radius * 0.08);
+      context.lineTo(-radius * 0.28, -radius * 0.67);
+      context.lineTo(radius * 0.12, -radius * 0.5);
+      context.lineTo(radius * 0.68, -radius * 0.35);
+      context.lineTo(radius, radius * 0.5);
+      context.closePath();
+      context.fill();
+      context.fillStyle = "rgba(65, 123, 123, 0.35)";
+      context.fillRect(-radius * 0.48, radius * 0.02, radius * 0.42, 2);
+      if (obstacle.type === "vent") {
+        context.fillStyle = "rgba(103, 207, 183, 0.45)";
+        context.beginPath();
+        context.ellipse(0, -radius * 0.5, 5, 2, 0, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+    context.restore();
+  });
 }
 
 function drawBubbles(delta) {
@@ -211,45 +287,51 @@ function drawDiver(time) {
   const x = diver.x * width;
   const y = diver.y * height + Math.sin(time * 0.0025) * 3;
   const facingLeft = keys.has("arrowleft") || keys.has("a");
+  const scale = Math.min(width, height) / 600;
 
   context.save();
   context.translate(x, y);
   context.scale(facingLeft ? -1 : 1, 1);
+  context.scale(scale, scale);
   context.shadowColor = "rgba(2, 12, 20, 0.6)";
-  context.shadowBlur = 15;
+  context.shadowBlur = 18;
 
-  context.fillStyle = "#1a3c48";
+  context.fillStyle = "#071923";
   context.beginPath();
-  context.ellipse(-18, 2, 11, 4, -0.25, 0, Math.PI * 2);
+  context.ellipse(-29, 1, 11, 5, 0, 0, Math.PI * 2);
   context.fill();
-  context.fillStyle = "#9cebd4";
+  context.fillStyle = "#76e5cf";
   context.beginPath();
-  context.ellipse(-18, 2, 6, 2.2, -0.25, 0, Math.PI * 2);
-  context.fill();
-
-  context.fillStyle = "#c9e8d9";
-  context.beginPath();
-  context.ellipse(0, 4, 12, 9, 0, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = "#65c8b7";
-  context.fillRect(-6, -6, 13, 14);
-  context.fillStyle = "#bddfd0";
-  context.beginPath();
-  context.arc(9, -4, 8, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = "rgba(107, 226, 218, 0.9)";
-  context.beginPath();
-  context.ellipse(12, -4, 5, 4.5, 0, 0, Math.PI * 2);
+  context.ellipse(-30, 1, 4, 2, 0, 0, Math.PI * 2);
   context.fill();
 
-  context.strokeStyle = "#d8efe0";
-  context.lineWidth = 3;
-  context.lineCap = "round";
+  context.fillStyle = "#b8d9d4";
   context.beginPath();
-  context.moveTo(-2, 10);
-  context.lineTo(-8, 16);
-  context.moveTo(6, 10);
-  context.lineTo(3, 17);
+  context.ellipse(0, 2, 29, 13, 0, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#28515a";
+  context.beginPath();
+  context.moveTo(-8, -9);
+  context.lineTo(-2, -19);
+  context.lineTo(12, -19);
+  context.lineTo(17, -9);
+  context.fill();
+  context.fillStyle = "#0c313e";
+  context.beginPath();
+  context.ellipse(13, 1, 9, 8, 0, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "rgba(103, 226, 218, 0.9)";
+  context.beginPath();
+  context.ellipse(15, 0, 5, 5, 0, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#7de2cb";
+  context.fillRect(3, -18, 3, 9);
+  context.fillRect(1, -18, 7, 2);
+  context.strokeStyle = "#d8eee0";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(-18, 1);
+  context.lineTo(25, 1);
   context.stroke();
   context.restore();
 }
@@ -259,6 +341,7 @@ function render(time) {
   lastFrame = time;
   update(delta);
   drawBackground(time);
+  drawObstacles();
   drawBubbles(delta);
   drawSupplies(time);
   drawDiver(time);
@@ -269,8 +352,8 @@ function restartGame() {
   oxygen = 100;
   elapsed = 0;
   supplyCount = 0;
-  diver.x = 0.5;
-  diver.y = 0.54;
+  diver.x = 0.48;
+  diver.y = 0.59;
   running = true;
   gameOverPanel.hidden = true;
   seedEnvironment();
