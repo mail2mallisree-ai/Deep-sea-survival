@@ -4,6 +4,8 @@ const canvas = document.querySelector("#game-canvas");
 const context = canvas.getContext("2d");
 const oxygenMeter = document.querySelector("#oxygen-meter");
 const oxygenValue = document.querySelector("#oxygen-value");
+const pressureMeter = document.querySelector("#pressure-meter");
+const pressureValue = document.querySelector("#pressure-value");
 const elapsedTime = document.querySelector("#elapsed-time");
 const gameOverPanel = document.querySelector("#game-over");
 const finalTime = document.querySelector("#final-time");
@@ -24,6 +26,7 @@ let width = 0;
 let height = 0;
 let pixelRatio = 1;
 let oxygen = 100;
+let pressure = 13;
 let elapsed = 0;
 let lastFrame = 0;
 let running = true;
@@ -70,7 +73,6 @@ function update(delta) {
   if (!running) return;
 
   elapsed += delta;
-  oxygen = Math.max(0, oxygen - delta * 1.15);
 
   let dx = 0;
   let dy = 0;
@@ -94,6 +96,11 @@ function update(delta) {
     diver.y = nextY;
   }
 
+  const depth = Math.max(20, 120 + (diver.y - 0.59) * 400);
+  pressure = 1 + depth / 10;
+  const pressureStress = Math.max(0, depth - 180) / 180;
+  oxygen = Math.max(0, oxygen - delta * 1.15 * (1 + pressureStress));
+
   const diverX = diver.x * width;
   const diverY = diver.y * height;
   supplies.forEach((supply) => {
@@ -110,12 +117,17 @@ function update(delta) {
     gameOverPanel.hidden = false;
   }
 
+  const pressureRatio = pressure / 21;
   oxygenMeter.style.width = `${oxygen}%`;
   oxygenMeter.classList.toggle("low", oxygen < 30);
   oxygenValue.textContent = `${Math.ceil(oxygen)}%`;
+  pressureMeter.style.width = `${Math.min(100, pressureRatio * 100)}%`;
+  pressureMeter.classList.toggle("warning", pressureRatio >= 0.75 && pressureRatio < 1);
+  pressureMeter.classList.toggle("critical", pressureRatio >= 1);
+  pressureValue.textContent = `${pressure.toFixed(1)} ATM`;
   elapsedTime.textContent = formatTime(elapsed);
   suppliesValue.textContent = supplyCount.toString().padStart(2, "0");
-  depthReadout.textContent = `DEPTH ${Math.round(120 + (diver.y - 0.54) * 80)} M`;
+  depthReadout.textContent = `DEPTH ${Math.round(depth)} M`;
 }
 
 function drawBackground(time) {

@@ -198,6 +198,10 @@ h1 em {
   vertical-align: -1px;
 }
 
+.pressure-icon {
+  color: #82c9f0;
+}
+
 .hud-value {
   color: #e6f4f0;
 }
@@ -220,6 +224,25 @@ h1 em {
 
 .meter-fill.low {
   background: #ff9a76;
+}
+
+.pressure-meter {
+  margin-bottom: 17px;
+}
+
+.pressure-fill {
+  background: #82c9f0;
+  box-shadow: 0 0 10px rgba(130, 201, 240, 0.55);
+}
+
+.pressure-fill.warning {
+  background: #ffc078;
+  box-shadow: 0 0 10px rgba(255, 192, 120, 0.55);
+}
+
+.pressure-fill.critical {
+  background: #ff806f;
+  box-shadow: 0 0 10px rgba(255, 128, 111, 0.65);
 }
 
 .supplies-row {
