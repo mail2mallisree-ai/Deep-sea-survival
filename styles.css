@@ -639,7 +639,7 @@ h1 em {
   }
 
   .game-panel {
-    height: calc(100svh - 120px);
+    height: calc(100svh - 122px);
     min-height: 500px;
   }
 
