@@ -824,6 +824,7 @@ function resetLevel(preserveScore = false) {
   repairHint.textContent = currentLevel === 2 ? "AVOID MOVING HAZARDS" : "FOLLOW THE AMBER MARKERS";
   repairMeterFill.style.width = "0%";
   stepOneProgress.textContent = `CACHE 0/1 • ${pressure.toFixed(1)} / 11 ATM`;
+  stepOneProgress.setAttribute("aria-label", `Oxygen cache needed; current pressure ${pressure.toFixed(1)} atmospheres, target 11 atmospheres`);
   stepTwoProgress.textContent = "SYSTEMS 0/3 REPAIRED";
   levelStepOne.classList.toggle("active", currentLevel === 1);
   levelStepOne.classList.remove("complete");
