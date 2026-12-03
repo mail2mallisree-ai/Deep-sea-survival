@@ -1,0 +1,27 @@
+[33m675eea1[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m Initialize HUD with pressure, oxygen, countdown, and score display updates
+[33m4e27139[m Adjust game panel height for improved layout consistency
+[33m0ab5075[m Enhance accessibility by adding aria-label to step one progress; improve CSS for responsive design and layout adjustments
+[33m5068df3[m Enhance background rendering and depth calculation; refactor pressure updates and UI elements for improved gameplay experience
+[33m0b6e251[m Clarify defeat conditions in README regarding oxygen and pressure limits
+[33m43a464b[m Fix countdown timer display by rounding up remaining time
+[33m6c9d552[m Update README and game logic for improved level progression and restart functionality
+[33m4cb5c56[m Add mission briefing to start screen and update game over button text
+[33m089738e[m Refactor game update logic for accurate score calculation and add urgent styling for countdown timer
+[33mf631c20[m Enhance HUD with score tracking and countdown timer; update game over display
+[33m2442de6[m Add project documentation and game details
+[33m8560f2e[m Refactor diver collision properties for improved hit detection
+[33m27dc37b[m Add obstacle damage mechanics and update repair status messaging
+[33mc13a1dd[m Implement obstacle collision detection and update repair status messaging
+[33m26ae52b[m Add level guide and update styles for oxygen meter indicators
+[33m1bb13a4[m Add Level 2 mechanics, including moving hazards and updated repair systems
+[33m6877098[m Adjust survival HUD and repair console positioning for better layout on smaller screens
+[33m52cfd28[m Adjust repair console positioning for improved visibility
+[33ma6577cb[m Update tutorial step display and adjust HUD positioning for better gameplay clarity
+[33m273098a[m Add level guide and tutorial steps for improved gameplay experience
+[33m167b0a1[m Adjust repair console positioning for improved visibility
+[33m37ab8d7[m Adjust oxygen drain calculation to account for pressure regulator damage
+[33mb8f3b34[m Enhance pressure meter warnings based on regulator damage conditions
+[33m993a6e4[m Add repair system mechanics and UI for damage control
+[33m4dbf203[m Add pressure meter and update oxygen consumption based on pressure
+[33mcf1541c[m Refactor diver and obstacle properties; enhance environment seeding and collision detection
+[33m30e7fdb[m Create initial Deep Sea Survival game project
