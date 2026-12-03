@@ -123,7 +123,7 @@ The game includes a real-time Heads-Up Display (HUD) to monitor:
 
 The score increases by 2 points per second survived, 100 points per oxygen cache, and 250 points per completed repair. Static impacts deduct 25 points, moving-hazard impacts deduct 100 points, and completing a level awards 10 points for each second left. Score carries into Level 2; replaying a level resets it.
 
-The game starts at a mission briefing. Completing Level 1 unlocks Level 2; completing Level 2 displays the final victory state. Oxygen depletion, pressure exceeding 21 ATM, or a zero countdown causes a defeat state.
+The game starts at a mission briefing. Completing Level 1 unlocks Level 2; completing Level 2 displays the final victory state. Oxygen depletion, pressure reaching 21 ATM, or a zero countdown causes a defeat state.
 
 ## 🏆 Winning Conditions
 
@@ -135,8 +135,7 @@ The game starts at a mission briefing. Completing Level 1 unlocks Level 2; compl
 ## ❌ Losing Conditions
 
 - Oxygen reaches a critical failure level.
-- Submarine pressure exceeds safe limits.
-- Pressure exceeds the 21 ATM safe operating limit.
+- Pressure reaches the 21 ATM safe operating limit.
 - The player fails to complete objectives within the available time.
 
 ## 🔄 Restart Functionality
