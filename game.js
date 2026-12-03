@@ -745,11 +745,11 @@ function render(time) {
   window.requestAnimationFrame(render);
 }
 
-function restartGame(resetScore = true) {
+function resetLevel(preserveScore = false) {
   oxygen = currentLevel === 2 ? 78 : initialOxygen;
   pressure = 13;
   elapsed = 0;
-  if (resetScore) score = 0;
+  if (!preserveScore) score = 0;
   supplyCount = 0;
   diver.x = currentLevel === 2 ? 0.11 : 0.48;
   diver.y = currentLevel === 2 ? 0.5025 : 0.59;
@@ -769,21 +769,48 @@ function restartGame(resetScore = true) {
   hazardNotice = 0;
   obstacleNotice = 0;
   obstacleDamageCooldown = 0;
+  keys.clear();
   levelOneSteps.hidden = currentLevel === 2;
   levelTwoGuide.hidden = currentLevel !== 2;
   guideTitle.textContent = currentLevel === 2 ? "LEVEL 2 • PRESSURE RUN" : "LEVEL 1 • FIELD GUIDE";
   levelTitle.textContent = currentLevel === 2 ? "LEVEL 2 • THE TRENCH" : "LEVEL 1 • THE ABYSS";
   levelGuide.setAttribute("aria-label", `Level ${currentLevel} objectives`);
   gamePanel.classList.toggle("level-two-active", currentLevel === 2);
-  running = true;
+  gameState = "playing";
+  startScreen.hidden = true;
   gameOverPanel.hidden = true;
   levelCompletePanel.hidden = true;
+  oxygenValue.textContent = `${oxygen}%`;
+  pressureValue.textContent = `${pressure.toFixed(1)} ATM`;
+  countdownTime.textContent = formatTime(levelTimeLimit);
+  countdownTime.classList.remove("urgent");
+  suppliesValue.textContent = "00";
+  scoreValue.textContent = Math.floor(score).toString().padStart(6, "0");
+  depthReadout.textContent = "DEPTH 120 M";
   seedEnvironment();
 }
 
+function startNewGame() {
+  currentLevel = 1;
+  resetLevel();
+}
+
+function beginGame() {
+  if (gameState === "start") startNewGame();
+}
+
+function replayCompletedLevel() {
+  if (gameState === "won") {
+    startNewGame();
+  } else if (gameState === "levelComplete") {
+    resetLevel();
+  }
+}
+
 function startLevelTwo() {
+  if (gameState !== "levelComplete" || currentLevel !== 1) return;
   currentLevel = 2;
-  restartGame(false);
+  resetLevel(true);
 }
 
 window.addEventListener("resize", resizeCanvas);
@@ -796,8 +823,9 @@ window.addEventListener("keydown", (event) => {
 });
 window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
 window.addEventListener("blur", () => keys.clear());
-restartButton.addEventListener("click", restartGame);
-replayLevelButton.addEventListener("click", restartGame);
+startGameButton.addEventListener("click", beginGame);
+restartButton.addEventListener("click", startNewGame);
+replayLevelButton.addEventListener("click", replayCompletedLevel);
 nextLevelButton.addEventListener("click", startLevelTwo);
 
 movingHazards.forEach((hazard) => {

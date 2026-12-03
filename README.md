@@ -45,8 +45,8 @@ Players must complete survival and repair objectives, avoid underwater obstacles
 - Live oxygen, pressure, repair progress, score, and countdown HUD.
 - 120-second countdown for each level; running out of time ends the run.
 - Score awards for survival, oxygen caches, and completed repairs, with penalties for collisions and a time-remaining completion bonus.
-- Restart functionality.
-- Win and lose game states.
+- A mission briefing start state, Level 1 to Level 2 progression, a final victory state, and survival defeat states.
+- Restarting returns to Level 1 and resets score, timer, oxygen, pressure, supplies, repairs, and player position.
 
 ## 🕹️ Level Details
 
@@ -123,7 +123,7 @@ The game includes a real-time Heads-Up Display (HUD) to monitor:
 
 The score increases by 2 points per second survived, 100 points per oxygen cache, and 250 points per completed repair. Static impacts deduct 25 points, moving-hazard impacts deduct 100 points, and completing a level awards 10 points for each second left. Score carries into Level 2; replaying a level resets it.
 
-The game tracks player progress and provides appropriate victory or failure states based on gameplay objectives.
+The game starts at a mission briefing. Completing Level 1 unlocks Level 2; completing Level 2 displays the final victory state. Oxygen depletion, pressure exceeding 21 ATM, or a zero countdown causes a defeat state.
 
 ## 🏆 Winning Conditions
 
@@ -136,12 +136,12 @@ The game tracks player progress and provides appropriate victory or failure stat
 
 - Oxygen reaches a critical failure level.
 - Submarine pressure exceeds safe limits.
+- Pressure exceeds the 21 ATM safe operating limit.
 - The player fails to complete objectives within the available time.
-- Critical survival conditions are not maintained.
 
 ## 🔄 Restart Functionality
 
-The restart option allows players to restart the game and reset the gameplay state, including score, timer, pressure, oxygen, and repair progress.
+The restart option returns to Level 1 and resets score, timer, pressure, oxygen, supplies, repair progress, and player position. Replaying Level 1 also starts a fresh run; moving from Level 1 to Level 2 preserves the score but starts a fresh level timer and survival state.
 
 ## 🚀 Future Enhancements
 
