@@ -74,6 +74,7 @@ let currentLevel = 1;
 let hazardCooldown = 0;
 let hazardNotice = 0;
 let obstacleNotice = 0;
+let obstacleDamageCooldown = 0;
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -201,6 +202,7 @@ function update(delta) {
   hazardCooldown = Math.max(0, hazardCooldown - delta);
   hazardNotice = Math.max(0, hazardNotice - delta);
   obstacleNotice = Math.max(0, obstacleNotice - delta);
+  obstacleDamageCooldown = Math.max(0, obstacleDamageCooldown - delta);
   updateMovingHazards(delta);
 
   let dx = 0;
@@ -245,6 +247,12 @@ function update(delta) {
   const currentCollisions = getCollisionsAt(diver.x, diver.y, scale);
   hazardCollision = hazardCollision || currentCollisions.hazard;
   obstacleNotice = obstacleCollision ? 0.65 : obstacleNotice;
+  if (obstacleCollision && obstacleDamageCooldown === 0) {
+    oxygen = Math.max(0, oxygen - 5);
+    obstacleDamageCooldown = 1.25;
+    repairingSystem = null;
+    repairProgress = 0;
+  }
   if (hazardCollision && hazardCooldown === 0) {
     oxygen = Math.max(0, oxygen - 14);
     hazardCooldown = 1.5;
@@ -345,7 +353,7 @@ function update(delta) {
     repairHint.textContent = `EVADE • ${hazardCooldown.toFixed(1)}s SHIELD`;
   } else if (obstacleNotice > 0) {
     repairTarget.textContent = "OBSTACLE BLOCKED";
-    repairStatus.textContent = "Static obstacle collision; route around it.";
+    repairStatus.textContent = "Hull impact • oxygen lost; route around it.";
     repairHint.textContent = "MOVEMENT BLOCKED";
   } else if (repairingSystem) {
     repairTarget.textContent = repairingSystem.name;
@@ -715,6 +723,7 @@ function restartGame() {
   hazardCooldown = 0;
   hazardNotice = 0;
   obstacleNotice = 0;
+  obstacleDamageCooldown = 0;
   levelOneSteps.hidden = currentLevel === 2;
   levelTwoGuide.hidden = currentLevel !== 2;
   guideTitle.textContent = currentLevel === 2 ? "LEVEL 2 • PRESSURE RUN" : "LEVEL 1 • FIELD GUIDE";
