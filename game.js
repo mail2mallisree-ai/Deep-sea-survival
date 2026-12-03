@@ -370,7 +370,7 @@ function update(delta) {
   pressureMeter.classList.toggle("warning", (pressureRatio >= 0.75 && pressureRatio < 1) || (damagedRegulator && pressureRatio >= 0.6));
   pressureMeter.classList.toggle("critical", pressureRatio >= 1 || (damagedRegulator && pressureRatio >= 0.85));
   pressureValue.textContent = `${pressure.toFixed(1)} ATM`;
-  countdownTime.textContent = formatTime(timeRemaining);
+  countdownTime.textContent = formatTime(Math.ceil(timeRemaining));
   countdownTime.classList.toggle("urgent", timeRemaining <= 15);
   suppliesValue.textContent = supplyCount.toString().padStart(2, "0");
   scoreValue.textContent = Math.floor(score).toString().padStart(6, "0");
