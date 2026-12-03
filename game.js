@@ -132,6 +132,21 @@ function formatTime(seconds) {
   return `${minutes}:${remainder}`;
 }
 
+function initializeHud() {
+  const pressureRatio = pressure / 21;
+  const damagedRegulator = repairSystems.some((system) => system.name === "PRESSURE REGULATOR" && !system.repaired);
+  oxygenValue.textContent = `${oxygen}%`;
+  oxygenMeter.style.width = `${oxygen}%`;
+  pressureValue.textContent = `${pressure.toFixed(1)} ATM`;
+  pressureMeter.style.width = `${Math.min(100, pressureRatio * 100)}%`;
+  pressureMeter.classList.toggle("warning", (pressureRatio >= 0.75 && pressureRatio < 1) || (damagedRegulator && pressureRatio >= 0.6));
+  pressureMeter.classList.toggle("critical", pressureRatio >= 1 || (damagedRegulator && pressureRatio >= 0.85));
+  countdownTime.textContent = formatTime(levelTimeLimit);
+  suppliesValue.textContent = "00";
+  scoreValue.textContent = Math.floor(score).toString().padStart(6, "0");
+  depthReadout.textContent = `DEPTH ${Math.round(getDepth())} M`;
+}
+
 function getDepth() {
   return Math.max(20, 120 + (diver.y - 0.59) * 400);
 }
@@ -881,4 +896,5 @@ movingHazards.forEach((hazard) => {
   hazard.startY = hazard.y;
   hazard.startDirection = hazard.direction;
 });
+initializeHud();
 resizeCanvas();
