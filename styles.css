@@ -548,9 +548,9 @@ h1 em {
   }
 
   .survival-hud {
-    top: auto;
+    top: 165px;
     right: 17px;
-    bottom: 66px;
+    bottom: auto;
     width: 164px;
     padding: 13px;
   }
@@ -558,8 +558,7 @@ h1 em {
   .repair-console {
     bottom: 125px;
     left: 17px;
-    width: min(210px, calc(100% - 198px));
-    min-width: 145px;
+    width: min(330px, calc(100% - 34px));
     padding: 11px;
   }
 
@@ -605,6 +604,24 @@ h1 em {
   }
 
   .footer-note {
+    display: none;
+  }
+}
+
+@media (max-width: 650px) and (max-height: 700px) {
+  .survival-hud {
+    top: auto;
+    bottom: 66px;
+    width: 150px;
+  }
+
+  .repair-console {
+    bottom: 66px;
+    width: min(250px, calc(100% - 183px));
+    min-width: 145px;
+  }
+
+  .location-tag {
     display: none;
   }
 }

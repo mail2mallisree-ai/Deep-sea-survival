@@ -184,8 +184,8 @@ function update(delta) {
   depthReadout.textContent = `DEPTH ${Math.round(depth)} M`;
   repairCount.textContent = damagedCount === 0 ? "ALL SYSTEMS ONLINE" : `${damagedCount} SYSTEM${damagedCount === 1 ? "" : "S"} OFFLINE`;
   repairCount.classList.toggle("systems-online", damagedCount === 0);
-  stepOneProgress.textContent = `CACHE ${Math.min(supplyCount, 1)}/1 • DEPTH ${Math.round(depth)}/100 M`;
-  stepOneProgress.setAttribute("aria-label", supplyCount > 0 ? `Oxygen cache collected; current depth ${Math.round(depth)} meters, target 100 meters` : `Oxygen cache needed; current depth ${Math.round(depth)} meters, target 100 meters`);
+  stepOneProgress.textContent = `CACHE ${Math.min(supplyCount, 1)}/1 • ${pressure.toFixed(1)} / 11 ATM`;
+  stepOneProgress.setAttribute("aria-label", `${supplyCount > 0 ? "Oxygen cache collected" : "Oxygen cache needed"}; current pressure ${pressure.toFixed(1)} atmospheres, target 11 atmospheres`);
   levelStepOne.classList.toggle("complete", tutorialStep > 1);
   levelStepOne.classList.toggle("active", tutorialStep === 1);
   levelStepTwo.classList.toggle("active", tutorialStep === 2);
@@ -205,7 +205,7 @@ function update(delta) {
     repairHint.textContent = damagedCount ? "FOLLOW THE AMBER MARKERS" : "SYSTEMS NOMINAL";
   }
 
-  if (tutorialStep === 2 && damagedCount === 0) {
+  if (tutorialStep === 2 && damagedCount === 0 && oxygen > 0) {
     running = false;
     levelCompletePanel.hidden = false;
   }
