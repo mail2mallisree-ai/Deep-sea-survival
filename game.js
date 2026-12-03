@@ -40,7 +40,7 @@ const levelTwoOxygenTarget = 40;
 const levelTwoPressureRange = { min: 8, max: 11 };
 
 const keys = new Set();
-const diver = { x: 0.48, y: 0.59, radius: 23, speed: 0.26 };
+const diver = { x: 0.48, y: 0.59, collisionHalfWidth: 40, collisionHalfHeight: 22, speed: 0.26 };
 const supplies = [];
 const bubbles = [];
 const movingHazards = [
@@ -133,7 +133,12 @@ function boundsOverlap(first, second) {
 }
 
 function getSubmarineBounds(x, y, scale) {
-  return getSpriteBounds(x * width, y * height, 40 * scale, 22 * scale);
+  return getSpriteBounds(
+    x * width,
+    y * height,
+    diver.collisionHalfWidth * scale,
+    diver.collisionHalfHeight * scale
+  );
 }
 
 function getObstacleBounds(obstacle, scale) {
@@ -214,8 +219,10 @@ function update(delta) {
 
   const magnitude = Math.hypot(dx, dy) || 1;
   const scale = Math.min(width, height) / 600;
-  const nextX = Math.min(1 - (diver.radius * scale) / width, Math.max((diver.radius * scale) / width, diver.x + (dx / magnitude) * diver.speed * delta));
-  const nextY = Math.min(1 - (diver.radius * scale) / height, Math.max((diver.radius * scale) / height, diver.y + (dy / magnitude) * diver.speed * delta));
+  const halfWidth = (diver.collisionHalfWidth * scale) / width;
+  const halfHeight = (diver.collisionHalfHeight * scale) / height;
+  const nextX = Math.min(1 - halfWidth, Math.max(halfWidth, diver.x + (dx / magnitude) * diver.speed * delta));
+  const nextY = Math.min(1 - halfHeight, Math.max(halfHeight, diver.y + (dy / magnitude) * diver.speed * delta));
   let resolvedX = diver.x;
   let resolvedY = diver.y;
   let obstacleCollision = false;
