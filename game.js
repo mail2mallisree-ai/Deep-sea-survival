@@ -114,7 +114,7 @@ function update(delta) {
   const damagedHull = repairSystems.some((system) => system.name === "HULL SEAL" && !system.repaired);
   const damagedScrubber = repairSystems.some((system) => system.name === "O₂ SCRUBBER" && !system.repaired);
   const damagedRegulator = repairSystems.some((system) => system.name === "PRESSURE REGULATOR" && !system.repaired);
-  const oxygenDrain = 1.15 * (1 + pressureStress) * (damagedHull ? 1.5 : 1) * (damagedScrubber ? 1.35 : 1);
+  const oxygenDrain = 1.15 * (1 + pressureStress * (damagedRegulator ? 1.8 : 0.6)) * (damagedHull ? 1.5 : 1) * (damagedScrubber ? 1.35 : 1);
   oxygen = Math.max(0, oxygen - delta * oxygenDrain);
 
   const diverX = diver.x * width;
