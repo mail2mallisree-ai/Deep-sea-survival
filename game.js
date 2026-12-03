@@ -70,11 +70,14 @@ const obstacles = [
 let width = 0;
 let height = 0;
 let pixelRatio = 1;
+let backgroundGradient = null;
+let backgroundGlow = null;
 let oxygen = initialOxygen;
 let pressure = 13;
 let elapsed = 0;
 let score = 0;
 let lastFrame = 0;
+let renderFramePending = false;
 let gameState = "start";
 let supplyCount = 0;
 let repairingSystem = null;
@@ -94,7 +97,10 @@ function resizeCanvas() {
   canvas.width = Math.round(width * pixelRatio);
   canvas.height = Math.round(height * pixelRatio);
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  backgroundGradient = null;
+  backgroundGlow = null;
   seedEnvironment();
+  scheduleRender();
 }
 
 function seedEnvironment() {
@@ -124,6 +130,10 @@ function formatTime(seconds) {
   const minutes = Math.floor(seconds / 60).toString().padStart(2, "0");
   const remainder = Math.floor(seconds % 60).toString().padStart(2, "0");
   return `${minutes}:${remainder}`;
+}
+
+function getDepth() {
+  return Math.max(20, 120 + (diver.y - 0.59) * 400);
 }
 
 function getSpriteBounds(x, y, halfWidth, halfHeight) {
@@ -298,7 +308,7 @@ function update(delta) {
     repairProgress = 0;
   }
 
-  const depth = Math.max(20, 120 + (diver.y - 0.59) * 400);
+  const depth = getDepth();
   pressure = 1 + depth / 10;
   const pressureStress = Math.max(0, depth - 180) / 180;
   const damagedHull = repairSystems.some((system) => system.name === "HULL SEAL" && !system.repaired);
@@ -440,17 +450,21 @@ function update(delta) {
 }
 
 function drawBackground(time) {
-  const gradient = context.createLinearGradient(0, 0, 0, height);
-  gradient.addColorStop(0, "#0a3446");
-  gradient.addColorStop(0.42, "#062638");
-  gradient.addColorStop(1, "#020c18");
-  context.fillStyle = gradient;
+  if (!backgroundGradient) {
+    backgroundGradient = context.createLinearGradient(0, 0, 0, height);
+    backgroundGradient.addColorStop(0, "#0a3446");
+    backgroundGradient.addColorStop(0.42, "#062638");
+    backgroundGradient.addColorStop(1, "#020c18");
+  }
+  context.fillStyle = backgroundGradient;
   context.fillRect(0, 0, width, height);
 
-  const glow = context.createRadialGradient(width * 0.51, height * 0.04, 0, width * 0.51, height * 0.12, width * 0.65);
-  glow.addColorStop(0, "rgba(103, 205, 198, 0.19)");
-  glow.addColorStop(1, "rgba(31, 110, 125, 0)");
-  context.fillStyle = glow;
+  if (!backgroundGlow) {
+    backgroundGlow = context.createRadialGradient(width * 0.51, height * 0.04, 0, width * 0.51, height * 0.12, width * 0.65);
+    backgroundGlow.addColorStop(0, "rgba(103, 205, 198, 0.19)");
+    backgroundGlow.addColorStop(1, "rgba(31, 110, 125, 0)");
+  }
+  context.fillStyle = backgroundGlow;
   context.fillRect(0, 0, width, height);
 
   context.save();
@@ -732,6 +746,7 @@ function drawDiver(time) {
 }
 
 function render(time) {
+  renderFramePending = false;
   const delta = Math.min((time - lastFrame) / 1000 || 0, 0.05);
   lastFrame = time;
   update(delta);
@@ -742,17 +757,24 @@ function render(time) {
   drawBubbles(delta);
   drawSupplies(time);
   drawDiver(time);
+  if (gameState === "playing") scheduleRender();
+}
+
+function scheduleRender() {
+  if (renderFramePending) return;
+  renderFramePending = true;
   window.requestAnimationFrame(render);
 }
 
 function resetLevel(preserveScore = false) {
   oxygen = currentLevel === 2 ? 78 : initialOxygen;
-  pressure = 13;
   elapsed = 0;
   if (!preserveScore) score = 0;
   supplyCount = 0;
   diver.x = currentLevel === 2 ? 0.11 : 0.48;
   diver.y = currentLevel === 2 ? 0.5025 : 0.59;
+  const depth = getDepth();
+  pressure = 1 + depth / 10;
   repairSystems.forEach((system) => {
     system.repaired = false;
     [system.x, system.y] = currentLevel === 2 ? system.levelTwoPosition : system.levelOnePosition;
@@ -784,10 +806,35 @@ function resetLevel(preserveScore = false) {
   pressureValue.textContent = `${pressure.toFixed(1)} ATM`;
   countdownTime.textContent = formatTime(levelTimeLimit);
   countdownTime.classList.remove("urgent");
+  oxygenMeter.style.width = `${oxygen}%`;
+  oxygenMeter.classList.toggle("low", oxygen < 30);
+  oxygenMeter.classList.toggle("target-low", currentLevel === 2 && oxygen >= 30 && oxygen < levelTwoOxygenTarget);
+  const pressureRatio = pressure / 21;
+  const damagedRegulator = repairSystems.some((system) => system.name === "PRESSURE REGULATOR" && !system.repaired);
+  pressureMeter.style.width = `${Math.min(100, pressureRatio * 100)}%`;
+  pressureMeter.classList.toggle("warning", (pressureRatio >= 0.75 && pressureRatio < 1) || (damagedRegulator && pressureRatio >= 0.6));
+  pressureMeter.classList.toggle("critical", pressureRatio >= 1 || (damagedRegulator && pressureRatio >= 0.85));
   suppliesValue.textContent = "00";
   scoreValue.textContent = Math.floor(score).toString().padStart(6, "0");
-  depthReadout.textContent = "DEPTH 120 M";
+  depthReadout.textContent = `DEPTH ${Math.round(depth)} M`;
+  repairCount.textContent = "3 SYSTEMS OFFLINE";
+  repairCount.classList.remove("systems-online");
+  repairTarget.textContent = "SCAN FOR DAMAGE";
+  repairStatus.textContent = "Swim to a marked system to inspect it.";
+  repairHint.textContent = currentLevel === 2 ? "AVOID MOVING HAZARDS" : "FOLLOW THE AMBER MARKERS";
+  repairMeterFill.style.width = "0%";
+  stepOneProgress.textContent = `CACHE 0/1 • ${pressure.toFixed(1)} / 11 ATM`;
+  stepTwoProgress.textContent = "SYSTEMS 0/3 REPAIRED";
+  levelStepOne.classList.toggle("active", currentLevel === 1);
+  levelStepOne.classList.remove("complete");
+  levelStepTwo.classList.toggle("active", currentLevel === 1);
+  const pressureTargetMet = pressure >= levelTwoPressureRange.min && pressure <= levelTwoPressureRange.max;
+  pressureTargetStatus.textContent = pressureTargetMet ? "IN RANGE" : pressure < levelTwoPressureRange.min ? "TOO SHALLOW" : "TOO DEEP";
+  pressureTargetStatus.classList.toggle("in-range", pressureTargetMet);
+  oxygenTargetStatus.textContent = oxygen >= levelTwoOxygenTarget ? "IN RANGE" : "LOW";
+  oxygenTargetStatus.classList.toggle("in-range", oxygen >= levelTwoOxygenTarget);
   seedEnvironment();
+  scheduleRender();
 }
 
 function startNewGame() {
@@ -834,4 +881,3 @@ movingHazards.forEach((hazard) => {
   hazard.startDirection = hazard.direction;
 });
 resizeCanvas();
-window.requestAnimationFrame(render);
