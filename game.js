@@ -12,11 +12,21 @@ const finalTime = document.querySelector("#final-time");
 const restartButton = document.querySelector("#restart-button");
 const suppliesValue = document.querySelector("#supplies-value");
 const depthReadout = document.querySelector("#depth");
+const repairCount = document.querySelector("#repair-count");
+const repairTarget = document.querySelector("#repair-target");
+const repairStatus = document.querySelector("#repair-status");
+const repairMeterFill = document.querySelector("#repair-meter-fill");
+const repairHint = document.querySelector("#repair-hint");
 
 const keys = new Set();
 const diver = { x: 0.48, y: 0.59, radius: 23, speed: 0.26 };
 const supplies = [];
 const bubbles = [];
+const repairSystems = [
+  { x: 0.16, y: 0.48, name: "HULL SEAL", description: "Hull breach — oxygen leak", repairTime: 3.2, repaired: false },
+  { x: 0.53, y: 0.29, name: "O₂ SCRUBBER", description: "Scrubber fault — oxygen use elevated", repairTime: 2.8, repaired: false },
+  { x: 0.9, y: 0.36, name: "PRESSURE REGULATOR", description: "Regulator fault — hull strain increased", repairTime: 3.6, repaired: false }
+];
 const obstacles = [
   { x: 0.35, y: 0.51, radius: 28, type: "rock" },
   { x: 0.68, y: 0.39, radius: 23, type: "vent" },
@@ -31,6 +41,8 @@ let elapsed = 0;
 let lastFrame = 0;
 let running = true;
 let supplyCount = 0;
+let repairingSystem = null;
+let repairProgress = 0;
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -99,7 +111,11 @@ function update(delta) {
   const depth = Math.max(20, 120 + (diver.y - 0.59) * 400);
   pressure = 1 + depth / 10;
   const pressureStress = Math.max(0, depth - 180) / 180;
-  oxygen = Math.max(0, oxygen - delta * 1.15 * (1 + pressureStress));
+  const damagedHull = repairSystems.some((system) => system.name === "HULL SEAL" && !system.repaired);
+  const damagedScrubber = repairSystems.some((system) => system.name === "O₂ SCRUBBER" && !system.repaired);
+  const damagedRegulator = repairSystems.some((system) => system.name === "PRESSURE REGULATOR" && !system.repaired);
+  const oxygenDrain = 1.15 * (1 + pressureStress) * (damagedHull ? 1.5 : 1) * (damagedScrubber ? 1.35 : 1);
+  oxygen = Math.max(0, oxygen - delta * oxygenDrain);
 
   const diverX = diver.x * width;
   const diverY = diver.y * height;
@@ -111,12 +127,37 @@ function update(delta) {
     }
   });
 
+  const nearbySystem = repairSystems
+    .filter((system) => !system.repaired)
+    .map((system) => ({
+      system,
+      distance: Math.hypot(diverX - system.x * width, diverY - system.y * height)
+    }))
+    .filter(({ distance }) => distance < 78)
+    .sort((a, b) => a.distance - b.distance)[0];
+  if (nearbySystem && keys.has("e")) {
+    if (repairingSystem !== nearbySystem.system) {
+      repairingSystem = nearbySystem.system;
+      repairProgress = 0;
+    }
+    repairProgress = Math.min(1, repairProgress + delta / repairingSystem.repairTime);
+    if (repairProgress === 1) {
+      repairingSystem.repaired = true;
+      repairingSystem = null;
+      repairProgress = 0;
+    }
+  } else {
+    repairingSystem = null;
+    repairProgress = 0;
+  }
+
   if (oxygen === 0) {
     running = false;
     finalTime.textContent = formatTime(elapsed);
     gameOverPanel.hidden = false;
   }
 
+  const damagedCount = repairSystems.filter((system) => !system.repaired).length;
   const pressureRatio = pressure / 21;
   oxygenMeter.style.width = `${oxygen}%`;
   oxygenMeter.classList.toggle("low", oxygen < 30);
@@ -128,6 +169,22 @@ function update(delta) {
   elapsedTime.textContent = formatTime(elapsed);
   suppliesValue.textContent = supplyCount.toString().padStart(2, "0");
   depthReadout.textContent = `DEPTH ${Math.round(depth)} M`;
+  repairCount.textContent = damagedCount === 0 ? "ALL SYSTEMS ONLINE" : `${damagedCount} SYSTEM${damagedCount === 1 ? "" : "S"} OFFLINE`;
+  repairCount.classList.toggle("systems-online", damagedCount === 0);
+  repairMeterFill.style.width = `${repairProgress * 100}%`;
+  if (repairingSystem) {
+    repairTarget.textContent = repairingSystem.name;
+    repairStatus.textContent = `Repairing ${Math.round(repairProgress * 100)}%`;
+    repairHint.textContent = "KEEP HOLDING E";
+  } else if (nearbySystem) {
+    repairTarget.textContent = nearbySystem.system.name;
+    repairStatus.textContent = nearbySystem.system.description;
+    repairHint.textContent = "HOLD E TO REPAIR";
+  } else {
+    repairTarget.textContent = damagedCount ? "SCAN FOR DAMAGE" : "SUBMARINE STABLE";
+    repairStatus.textContent = damagedCount ? "Swim to a marked system to inspect it." : "All damaged components repaired.";
+    repairHint.textContent = damagedCount ? "FOLLOW THE AMBER MARKERS" : "SYSTEMS NOMINAL";
+  }
 }
 
 function drawBackground(time) {
@@ -253,6 +310,43 @@ function drawObstacles() {
   });
 }
 
+function drawRepairSystems(time) {
+  const scale = Math.min(width, height) / 600;
+  repairSystems.forEach((system) => {
+    if (system.repaired) return;
+    const x = system.x * width;
+    const y = system.y * height;
+    const pulse = 0.72 + Math.sin(time * 0.005) * 0.2;
+    context.save();
+    context.translate(x, y);
+    context.scale(scale, scale);
+    context.globalAlpha = pulse;
+    context.strokeStyle = "#ffb56f";
+    context.fillStyle = "rgba(255, 164, 92, 0.15)";
+    context.lineWidth = 1.5;
+    context.shadowColor = "#ff9d59";
+    context.shadowBlur = 12;
+    context.beginPath();
+    context.arc(0, 0, 13, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.shadowBlur = 0;
+    context.beginPath();
+    context.moveTo(-5, 0);
+    context.lineTo(5, 0);
+    context.moveTo(0, -5);
+    context.lineTo(0, 5);
+    context.stroke();
+    context.globalAlpha = 0.9;
+    context.fillStyle = "#f3d9bd";
+    context.font = "8px monospace";
+    context.textAlign = "center";
+    context.textBaseline = "top";
+    context.fillText(system.name, 0, 18);
+    context.restore();
+  });
+}
+
 function drawBubbles(delta) {
   bubbles.forEach((bubble) => {
     bubble.y -= bubble.speed * delta;
@@ -354,6 +448,7 @@ function render(time) {
   update(delta);
   drawBackground(time);
   drawObstacles();
+  drawRepairSystems(time);
   drawBubbles(delta);
   drawSupplies(time);
   drawDiver(time);
@@ -362,10 +457,16 @@ function render(time) {
 
 function restartGame() {
   oxygen = 100;
+  pressure = 13;
   elapsed = 0;
   supplyCount = 0;
   diver.x = 0.48;
   diver.y = 0.59;
+  repairSystems.forEach((system) => {
+    system.repaired = false;
+  });
+  repairingSystem = null;
+  repairProgress = 0;
   running = true;
   gameOverPanel.hidden = true;
   seedEnvironment();
@@ -374,7 +475,7 @@ function restartGame() {
 window.addEventListener("resize", resizeCanvas);
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "e"].includes(key)) {
     event.preventDefault();
   }
   keys.add(key);

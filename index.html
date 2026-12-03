@@ -53,6 +53,17 @@
           </div>
         </aside>
 
+        <aside class="repair-console" aria-label="Submarine repair systems">
+          <div class="repair-console-heading">
+            <span class="eyebrow">DAMAGE CONTROL</span>
+            <span id="repair-count" class="repair-count">3 SYSTEMS OFFLINE</span>
+          </div>
+          <strong id="repair-target" class="repair-target">SCAN FOR DAMAGE</strong>
+          <p id="repair-status" class="repair-status" aria-live="polite">Swim to a marked system to inspect it.</p>
+          <div class="repair-meter"><span id="repair-meter-fill"></span></div>
+          <span id="repair-hint" class="repair-hint">WASD / ARROWS TO MOVE</span>
+        </aside>
+
         <div class="location-tag" aria-hidden="true">
           <span class="location-line"></span>
           <span>PELAGIC ZONE</span>
@@ -61,6 +72,7 @@
         <div class="controls-hint">
           <span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span>
           <span class="hint-copy">or arrow keys to swim</span>
+          <span class="repair-keycap">E&nbsp; REPAIR</span>
         </div>
 
         <div id="game-over" class="game-over" hidden>
