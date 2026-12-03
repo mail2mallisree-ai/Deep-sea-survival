@@ -73,6 +73,7 @@ let tutorialStep = 1;
 let currentLevel = 1;
 let hazardCooldown = 0;
 let hazardNotice = 0;
+let obstacleNotice = 0;
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -114,6 +115,54 @@ function formatTime(seconds) {
   return `${minutes}:${remainder}`;
 }
 
+function getSpriteBounds(x, y, halfWidth, halfHeight) {
+  return {
+    left: x - halfWidth,
+    right: x + halfWidth,
+    top: y - halfHeight,
+    bottom: y + halfHeight
+  };
+}
+
+function boundsOverlap(first, second) {
+  return first.left <= second.right
+    && first.right >= second.left
+    && first.top <= second.bottom
+    && first.bottom >= second.top;
+}
+
+function getSubmarineBounds(x, y, scale) {
+  return getSpriteBounds(x * width, y * height, 40 * scale, 22 * scale);
+}
+
+function getObstacleBounds(obstacle, scale) {
+  const halfWidth = obstacle.type === "wreck" ? 52 : obstacle.radius;
+  const halfHeight = obstacle.type === "wreck" ? 24 : obstacle.radius * 0.68;
+  return getSpriteBounds(
+    obstacle.x * width,
+    obstacle.y * height,
+    halfWidth * scale,
+    halfHeight * scale
+  );
+}
+
+function getHazardBounds(hazard, scale) {
+  return getSpriteBounds(
+    hazard.x * width,
+    hazard.y * height,
+    hazard.radius * scale,
+    (hazard.radius + 20) * scale
+  );
+}
+
+function getCollisionsAt(x, y, scale) {
+  const submarineBounds = getSubmarineBounds(x, y, scale);
+  return {
+    obstacle: obstacles.some((obstacle) => boundsOverlap(submarineBounds, getObstacleBounds(obstacle, scale))),
+    hazard: currentLevel === 2 && movingHazards.some((hazard) => boundsOverlap(submarineBounds, getHazardBounds(hazard, scale)))
+  };
+}
+
 function updateMovingHazards(delta) {
   if (currentLevel !== 2) return;
 
@@ -151,6 +200,7 @@ function update(delta) {
   elapsed += delta;
   hazardCooldown = Math.max(0, hazardCooldown - delta);
   hazardNotice = Math.max(0, hazardNotice - delta);
+  obstacleNotice = Math.max(0, obstacleNotice - delta);
   updateMovingHazards(delta);
 
   let dx = 0;
@@ -164,26 +214,38 @@ function update(delta) {
   const scale = Math.min(width, height) / 600;
   const nextX = Math.min(1 - (diver.radius * scale) / width, Math.max((diver.radius * scale) / width, diver.x + (dx / magnitude) * diver.speed * delta));
   const nextY = Math.min(1 - (diver.radius * scale) / height, Math.max((diver.radius * scale) / height, diver.y + (dy / magnitude) * diver.speed * delta));
-  const hitsObstacle = obstacles.some((obstacle) => {
-    const obstacleX = obstacle.x * width;
-    const obstacleY = obstacle.y * height;
-    const obstacleRadius = (obstacle.radius + diver.radius) * scale;
-    return Math.hypot(nextX * width - obstacleX, nextY * height - obstacleY) < obstacleRadius;
-  });
-  const hitsMovingHazard = !hitsObstacle && currentLevel === 2 && movingHazards.some((hazard) => {
-    const hazardRadius = (hazard.radius + diver.radius) * scale;
-    return Math.hypot(nextX * width - hazard.x * width, nextY * height - hazard.y * height) < hazardRadius;
-  });
-  if (!hitsObstacle && !hitsMovingHazard) {
-    diver.x = nextX;
-    diver.y = nextY;
+  let resolvedX = diver.x;
+  let resolvedY = diver.y;
+  let obstacleCollision = false;
+  let hazardCollision = false;
+
+  if (nextX !== diver.x) {
+    const horizontalCollisions = getCollisionsAt(nextX, diver.y, scale);
+    if (horizontalCollisions.obstacle) {
+      obstacleCollision = true;
+    } else if (horizontalCollisions.hazard) {
+      hazardCollision = true;
+    } else {
+      resolvedX = nextX;
+    }
+  }
+  if (nextY !== diver.y) {
+    const verticalCollisions = getCollisionsAt(resolvedX, nextY, scale);
+    if (verticalCollisions.obstacle) {
+      obstacleCollision = true;
+    } else if (verticalCollisions.hazard) {
+      hazardCollision = true;
+    } else {
+      resolvedY = nextY;
+    }
   }
 
-  const hazardOverlap = currentLevel === 2 && movingHazards.some((hazard) => {
-    const hazardRadius = (hazard.radius + diver.radius) * scale;
-    return Math.hypot(diver.x * width - hazard.x * width, diver.y * height - hazard.y * height) < hazardRadius;
-  });
-  if ((hitsMovingHazard || hazardOverlap) && hazardCooldown === 0) {
+  diver.x = resolvedX;
+  diver.y = resolvedY;
+  const currentCollisions = getCollisionsAt(diver.x, diver.y, scale);
+  hazardCollision = hazardCollision || currentCollisions.hazard;
+  obstacleNotice = obstacleCollision ? 0.65 : obstacleNotice;
+  if (hazardCollision && hazardCooldown === 0) {
     oxygen = Math.max(0, oxygen - 14);
     hazardCooldown = 1.5;
     hazardNotice = 2.5;
@@ -281,6 +343,10 @@ function update(delta) {
     repairTarget.textContent = "HAZARD IMPACT";
     repairStatus.textContent = "−14% O₂ • repair interrupted";
     repairHint.textContent = `EVADE • ${hazardCooldown.toFixed(1)}s SHIELD`;
+  } else if (obstacleNotice > 0) {
+    repairTarget.textContent = "OBSTACLE BLOCKED";
+    repairStatus.textContent = "Static obstacle collision; route around it.";
+    repairHint.textContent = "MOVEMENT BLOCKED";
   } else if (repairingSystem) {
     repairTarget.textContent = repairingSystem.name;
     repairStatus.textContent = `Repairing ${Math.round(repairProgress * 100)}%`;
@@ -648,6 +714,7 @@ function restartGame() {
   tutorialStep = currentLevel === 2 ? 2 : 1;
   hazardCooldown = 0;
   hazardNotice = 0;
+  obstacleNotice = 0;
   levelOneSteps.hidden = currentLevel === 2;
   levelTwoGuide.hidden = currentLevel !== 2;
   guideTitle.textContent = currentLevel === 2 ? "LEVEL 2 • PRESSURE RUN" : "LEVEL 1 • FIELD GUIDE";
