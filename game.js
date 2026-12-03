@@ -34,6 +34,7 @@ const levelCompleteCopy = document.querySelector("#level-complete-copy");
 const levelTitle = document.querySelector("#level-title");
 const levelOneSteps = document.querySelector("#level-one-steps");
 const gamePanel = document.querySelector(".game-panel");
+const levelGuide = document.querySelector("#level-guide");
 const initialOxygen = 72;
 const levelTwoOxygenTarget = 40;
 const levelTwoPressureRange = { min: 8, max: 11 };
@@ -169,7 +170,7 @@ function update(delta) {
     const obstacleRadius = (obstacle.radius + diver.radius) * scale;
     return Math.hypot(nextX * width - obstacleX, nextY * height - obstacleY) < obstacleRadius;
   });
-  const hitsMovingHazard = currentLevel === 2 && movingHazards.some((hazard) => {
+  const hitsMovingHazard = !hitsObstacle && currentLevel === 2 && movingHazards.some((hazard) => {
     const hazardRadius = (hazard.radius + diver.radius) * scale;
     return Math.hypot(nextX * width - hazard.x * width, nextY * height - hazard.y * height) < hazardRadius;
   });
@@ -251,6 +252,7 @@ function update(delta) {
   const pressureRatio = pressure / 21;
   oxygenMeter.style.width = `${oxygen}%`;
   oxygenMeter.classList.toggle("low", oxygen < 30);
+  oxygenMeter.classList.toggle("target-low", currentLevel === 2 && oxygen >= 30 && oxygen < levelTwoOxygenTarget);
   oxygenValue.textContent = `${Math.ceil(oxygen)}%`;
   pressureMeter.style.width = `${Math.min(100, pressureRatio * 100)}%`;
   pressureMeter.classList.toggle("warning", (pressureRatio >= 0.75 && pressureRatio < 1) || (damagedRegulator && pressureRatio >= 0.6));
@@ -308,6 +310,7 @@ function update(delta) {
 
   levelOneSteps.hidden = currentLevel === 2;
   levelTwoGuide.hidden = currentLevel !== 2;
+  levelGuide.setAttribute("aria-label", `Level ${currentLevel} objectives`);
   guideTitle.textContent = currentLevel === 2 ? "LEVEL 2 • PRESSURE RUN" : "LEVEL 1 • FIELD GUIDE";
   levelTitle.textContent = currentLevel === 2 ? "LEVEL 2 • THE TRENCH" : "LEVEL 1 • THE ABYSS";
   if (currentLevel === 1 && tutorialStep === 2 && damagedCount === 0 && oxygen > 0) {
@@ -649,6 +652,7 @@ function restartGame() {
   levelTwoGuide.hidden = currentLevel !== 2;
   guideTitle.textContent = currentLevel === 2 ? "LEVEL 2 • PRESSURE RUN" : "LEVEL 1 • FIELD GUIDE";
   levelTitle.textContent = currentLevel === 2 ? "LEVEL 2 • THE TRENCH" : "LEVEL 1 • THE ABYSS";
+  levelGuide.setAttribute("aria-label", `Level ${currentLevel} objectives`);
   gamePanel.classList.toggle("level-two-active", currentLevel === 2);
   running = true;
   gameOverPanel.hidden = true;

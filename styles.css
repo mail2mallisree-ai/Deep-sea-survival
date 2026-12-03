@@ -226,6 +226,11 @@ h1 em {
   background: #ff9a76;
 }
 
+.meter-fill.target-low {
+  background: #ffc078;
+  box-shadow: 0 0 10px rgba(255, 192, 120, 0.55);
+}
+
 .pressure-meter {
   margin-bottom: 17px;
 }
