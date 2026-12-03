@@ -10,6 +10,8 @@ const countdownTime = document.querySelector("#countdown-time");
 const gameOverPanel = document.querySelector("#game-over");
 const gameOverTitle = document.querySelector("#game-over-title");
 const gameOverCopy = document.querySelector("#game-over-copy");
+const startScreen = document.querySelector("#start-screen");
+const startGameButton = document.querySelector("#start-game-button");
 const finalTime = document.querySelector("#final-time");
 const finalScore = document.querySelector("#final-score");
 const restartButton = document.querySelector("#restart-button");
@@ -41,6 +43,7 @@ const gamePanel = document.querySelector(".game-panel");
 const levelGuide = document.querySelector("#level-guide");
 const initialOxygen = 72;
 const levelTimeLimit = 120;
+const pressureFailureLimit = 21;
 const survivalPointsPerSecond = 2;
 const levelTwoOxygenTarget = 40;
 const levelTwoPressureRange = { min: 8, max: 11 };
@@ -72,7 +75,7 @@ let pressure = 13;
 let elapsed = 0;
 let score = 0;
 let lastFrame = 0;
-let running = true;
+let gameState = "start";
 let supplyCount = 0;
 let repairingSystem = null;
 let repairProgress = 0;
@@ -199,30 +202,32 @@ function setLevelComplete() {
   const timeBonus = Math.floor(Math.max(0, levelTimeLimit - elapsed)) * 10;
   score += timeBonus;
   scoreValue.textContent = Math.floor(score).toString().padStart(6, "0");
-  running = false;
+  gameState = currentLevel === 2 ? "won" : "levelComplete";
   levelCompletePanel.hidden = false;
   nextLevelButton.hidden = currentLevel !== 1;
-  levelCompleteEyebrow.textContent = currentLevel === 1 ? "ALL SYSTEMS NOMINAL" : "DUAL TARGETS MAINTAINED";
-  levelCompleteTitle.textContent = `Level ${currentLevel} complete`;
+  levelCompleteEyebrow.textContent = currentLevel === 1 ? "ALL SYSTEMS NOMINAL" : "MISSION COMPLETE";
+  levelCompleteTitle.textContent = currentLevel === 1 ? "Level 1 complete" : "You survived the deep";
   levelCompleteCopy.textContent = currentLevel === 1
     ? `You balanced your gauges and repaired the submarine. Time bonus: +${timeBonus}.`
-    : `You held pressure and oxygen in range while repairing the submarine. Time bonus: +${timeBonus}.`;
-  replayLevelButton.textContent = `Replay Level ${currentLevel} ↻`;
+    : `Both levels complete. You held your survival targets and repaired the submarine. Time bonus: +${timeBonus}.`;
+  replayLevelButton.textContent = currentLevel === 1 ? "Replay Level 1 ↻" : "Play again ↻";
 }
 
 function endGame(reason) {
-  running = false;
-  gameOverTitle.textContent = reason === "oxygen" ? "Out of oxygen" : "Time expired";
-  gameOverCopy.textContent = reason === "oxygen"
-    ? "The submarine ran out of breathable air."
-    : "The mission countdown reached zero.";
+  gameState = "lost";
+  const failureMessages = {
+    oxygen: ["Out of oxygen", "The submarine ran out of breathable air."],
+    pressure: ["Hull pressure critical", "Pressure exceeded the submarine's safe operating limit."],
+    time: ["Time expired", "The mission countdown reached zero."]
+  };
+  [gameOverTitle.textContent, gameOverCopy.textContent] = failureMessages[reason];
   finalTime.textContent = formatTime(elapsed);
   finalScore.textContent = Math.floor(score).toString().padStart(6, "0");
   gameOverPanel.hidden = false;
 }
 
 function update(delta) {
-  if (!running) return;
+  if (gameState !== "playing") return;
 
   const activeDelta = Math.min(delta, levelTimeLimit - elapsed);
   elapsed += activeDelta;
@@ -348,6 +353,8 @@ function update(delta) {
   const timeRemaining = Math.max(0, levelTimeLimit - elapsed);
   if (oxygen === 0) {
     endGame("oxygen");
+  } else if (pressure >= pressureFailureLimit) {
+    endGame("pressure");
   } else if (timeRemaining === 0) {
     endGame("time");
   }
@@ -424,10 +431,10 @@ function update(delta) {
   levelGuide.setAttribute("aria-label", `Level ${currentLevel} objectives`);
   guideTitle.textContent = currentLevel === 2 ? "LEVEL 2 • PRESSURE RUN" : "LEVEL 1 • FIELD GUIDE";
   levelTitle.textContent = currentLevel === 2 ? "LEVEL 2 • THE TRENCH" : "LEVEL 1 • THE ABYSS";
-  if (running && currentLevel === 1 && tutorialStep === 2 && damagedCount === 0 && oxygen > 0) {
+  if (gameState === "playing" && currentLevel === 1 && tutorialStep === 2 && damagedCount === 0 && oxygen > 0) {
     setLevelComplete();
   }
-  if (running && currentLevel === 2 && damagedCount === 0 && targetsMet && oxygen > 0) {
+  if (gameState === "playing" && currentLevel === 2 && damagedCount === 0 && targetsMet && oxygen > 0) {
     setLevelComplete();
   }
 }

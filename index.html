@@ -111,7 +111,14 @@
           <span class="repair-keycap">E&nbsp; REPAIR</span>
         </div>
 
-        <div id="game-over" class="game-over" hidden>
+        <div id="start-screen" class="game-over start-screen" aria-live="polite">
+          <span class="eyebrow">MISSION BRIEFING</span>
+          <h2>Ready to dive?</h2>
+          <p>Manage oxygen and pressure, repair all three systems, and survive both levels.</p>
+          <button id="start-game-button" type="button">Start Level 1 <span aria-hidden="true">↗</span></button>
+        </div>
+
+        <div id="game-over" class="game-over" aria-live="assertive" hidden>
           <span class="eyebrow">SIGNAL LOST</span>
           <h2 id="game-over-title">Out of oxygen</h2>
           <p id="game-over-copy">The submarine ran out of breathable air.</p>
@@ -119,10 +126,10 @@
             <span>TIME BELOW <strong id="final-time">00:00</strong></span>
             <span>SCORE <strong id="final-score">000000</strong></span>
           </div>
-          <button id="restart-button" type="button">Dive again <span aria-hidden="true">↗</span></button>
+          <button id="restart-button" type="button">Restart game <span aria-hidden="true">↻</span></button>
         </div>
 
-        <div id="level-complete" class="game-over level-complete" hidden>
+        <div id="level-complete" class="game-over level-complete" aria-live="assertive" hidden>
           <span id="level-complete-eyebrow" class="eyebrow">ALL SYSTEMS NOMINAL</span>
           <h2 id="level-complete-title">Level 1 complete</h2>
           <p id="level-complete-copy">You balanced your gauges and repaired the submarine.</p>
