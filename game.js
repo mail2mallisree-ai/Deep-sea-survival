@@ -23,16 +23,34 @@ const stepOneProgress = document.querySelector("#step-one-progress");
 const stepTwoProgress = document.querySelector("#step-two-progress");
 const levelCompletePanel = document.querySelector("#level-complete");
 const replayLevelButton = document.querySelector("#replay-level-button");
+const nextLevelButton = document.querySelector("#next-level-button");
+const guideTitle = document.querySelector("#guide-title");
+const levelTwoGuide = document.querySelector("#level-two-guide");
+const pressureTargetStatus = document.querySelector("#pressure-target-status");
+const oxygenTargetStatus = document.querySelector("#oxygen-target-status");
+const levelCompleteEyebrow = document.querySelector("#level-complete-eyebrow");
+const levelCompleteTitle = document.querySelector("#level-complete-title");
+const levelCompleteCopy = document.querySelector("#level-complete-copy");
+const levelTitle = document.querySelector("#level-title");
+const levelOneSteps = document.querySelector("#level-one-steps");
+const gamePanel = document.querySelector(".game-panel");
 const initialOxygen = 72;
+const levelTwoOxygenTarget = 40;
+const levelTwoPressureRange = { min: 8, max: 11 };
 
 const keys = new Set();
 const diver = { x: 0.48, y: 0.59, radius: 23, speed: 0.26 };
 const supplies = [];
 const bubbles = [];
+const movingHazards = [
+  { x: 0.28, y: 0.32, min: 0.12, max: 0.88, speed: 0.19, direction: 1, axis: "x", radius: 17, phase: 0 },
+  { x: 0.78, y: 0.61, min: 0.18, max: 0.9, speed: 0.15, direction: -1, axis: "x", radius: 20, phase: 1.8 },
+  { x: 0.48, y: 0.7, min: 0.28, max: 0.78, speed: 0.12, direction: 1, axis: "y", radius: 15, phase: 3.1 }
+];
 const repairSystems = [
-  { x: 0.16, y: 0.48, name: "HULL SEAL", description: "Hull breach — oxygen leak", repairTime: 3.2, repaired: false },
-  { x: 0.53, y: 0.29, name: "O₂ SCRUBBER", description: "Scrubber fault — oxygen use elevated", repairTime: 2.8, repaired: false },
-  { x: 0.9, y: 0.36, name: "PRESSURE REGULATOR", description: "Regulator fault — hull strain increased", repairTime: 3.6, repaired: false }
+  { x: 0.16, y: 0.48, levelOnePosition: [0.16, 0.48], levelTwoPosition: [0.16, 0.51], name: "HULL SEAL", description: "Hull breach — oxygen leak", repairTime: 3.2, repaired: false },
+  { x: 0.53, y: 0.29, levelOnePosition: [0.53, 0.29], levelTwoPosition: [0.53, 0.49], name: "O₂ SCRUBBER", description: "Scrubber fault — oxygen use elevated", repairTime: 2.8, repaired: false },
+  { x: 0.9, y: 0.36, levelOnePosition: [0.9, 0.36], levelTwoPosition: [0.91, 0.52], name: "PRESSURE REGULATOR", description: "Regulator fault — hull strain increased", repairTime: 3.6, repaired: false }
 ];
 const obstacles = [
   { x: 0.35, y: 0.51, radius: 28, type: "rock" },
@@ -51,6 +69,9 @@ let supplyCount = 0;
 let repairingSystem = null;
 let repairProgress = 0;
 let tutorialStep = 1;
+let currentLevel = 1;
+let hazardCooldown = 0;
+let hazardNotice = 0;
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -78,7 +99,10 @@ function seedEnvironment() {
     });
   }
 
-  [[0.2, 0.4], [0.52, 0.27], [0.91, 0.48]].forEach(([x, y]) => {
+  const supplyPositions = currentLevel === 2
+    ? [[0.27, 0.49], [0.56, 0.51], [0.92, 0.5]]
+    : [[0.2, 0.4], [0.52, 0.27], [0.91, 0.48]];
+  supplyPositions.forEach(([x, y]) => {
     supplies.push({ x: width * x, y: height * y, collected: false });
   });
 }
@@ -89,10 +113,44 @@ function formatTime(seconds) {
   return `${minutes}:${remainder}`;
 }
 
+function updateMovingHazards(delta) {
+  if (currentLevel !== 2) return;
+
+  movingHazards.forEach((hazard) => {
+    const position = hazard.axis === "x" ? "x" : "y";
+    hazard[position] += hazard.direction * hazard.speed * delta;
+    if (hazard[position] <= hazard.min || hazard[position] >= hazard.max) {
+      hazard[position] = Math.min(hazard.max, Math.max(hazard.min, hazard[position]));
+      hazard.direction *= -1;
+    }
+  });
+}
+
+function isWithinLevelTwoTargets() {
+  return pressure >= levelTwoPressureRange.min
+    && pressure <= levelTwoPressureRange.max
+    && oxygen >= levelTwoOxygenTarget;
+}
+
+function setLevelComplete() {
+  running = false;
+  levelCompletePanel.hidden = false;
+  nextLevelButton.hidden = currentLevel !== 1;
+  levelCompleteEyebrow.textContent = currentLevel === 1 ? "ALL SYSTEMS NOMINAL" : "DUAL TARGETS MAINTAINED";
+  levelCompleteTitle.textContent = `Level ${currentLevel} complete`;
+  levelCompleteCopy.textContent = currentLevel === 1
+    ? "You balanced your gauges and repaired the submarine."
+    : "You held pressure and oxygen in range while repairing the submarine.";
+  replayLevelButton.textContent = `Replay Level ${currentLevel} ↻`;
+}
+
 function update(delta) {
   if (!running) return;
 
   elapsed += delta;
+  hazardCooldown = Math.max(0, hazardCooldown - delta);
+  hazardNotice = Math.max(0, hazardNotice - delta);
+  updateMovingHazards(delta);
 
   let dx = 0;
   let dy = 0;
@@ -111,9 +169,25 @@ function update(delta) {
     const obstacleRadius = (obstacle.radius + diver.radius) * scale;
     return Math.hypot(nextX * width - obstacleX, nextY * height - obstacleY) < obstacleRadius;
   });
-  if (!hitsObstacle) {
+  const hitsMovingHazard = currentLevel === 2 && movingHazards.some((hazard) => {
+    const hazardRadius = (hazard.radius + diver.radius) * scale;
+    return Math.hypot(nextX * width - hazard.x * width, nextY * height - hazard.y * height) < hazardRadius;
+  });
+  if (!hitsObstacle && !hitsMovingHazard) {
     diver.x = nextX;
     diver.y = nextY;
+  }
+
+  const hazardOverlap = currentLevel === 2 && movingHazards.some((hazard) => {
+    const hazardRadius = (hazard.radius + diver.radius) * scale;
+    return Math.hypot(diver.x * width - hazard.x * width, diver.y * height - hazard.y * height) < hazardRadius;
+  });
+  if ((hitsMovingHazard || hazardOverlap) && hazardCooldown === 0) {
+    oxygen = Math.max(0, oxygen - 14);
+    hazardCooldown = 1.5;
+    hazardNotice = 2.5;
+    repairingSystem = null;
+    repairProgress = 0;
   }
 
   const depth = Math.max(20, 120 + (diver.y - 0.59) * 400);
@@ -122,7 +196,8 @@ function update(delta) {
   const damagedHull = repairSystems.some((system) => system.name === "HULL SEAL" && !system.repaired);
   const damagedScrubber = repairSystems.some((system) => system.name === "O₂ SCRUBBER" && !system.repaired);
   const damagedRegulator = repairSystems.some((system) => system.name === "PRESSURE REGULATOR" && !system.repaired);
-  const oxygenDrain = 1.15 * (1 + pressureStress * (damagedRegulator ? 1.8 : 0.6)) * (damagedHull ? 1.5 : 1) * (damagedScrubber ? 1.35 : 1);
+  const levelDrain = currentLevel === 2 ? 1.35 : 1;
+  const oxygenDrain = 1.15 * levelDrain * (1 + pressureStress * (damagedRegulator ? 1.8 : 0.6)) * (damagedHull ? 1.5 : 1) * (damagedScrubber ? 1.35 : 1);
   oxygen = Math.max(0, oxygen - delta * oxygenDrain);
 
   const diverX = diver.x * width;
@@ -147,12 +222,14 @@ function update(delta) {
     }))
     .filter(({ distance }) => distance < 78)
     .sort((a, b) => a.distance - b.distance)[0];
-  if (nearbySystem && keys.has("e")) {
+  const targetsMet = currentLevel === 1 || isWithinLevelTwoTargets();
+  if (nearbySystem && keys.has("e") && targetsMet) {
     if (repairingSystem !== nearbySystem.system) {
       repairingSystem = nearbySystem.system;
       repairProgress = 0;
     }
-    repairProgress = Math.min(1, repairProgress + delta / repairingSystem.repairTime);
+    const repairDuration = repairingSystem.repairTime * (currentLevel === 2 ? 1.25 : 1);
+    repairProgress = Math.min(1, repairProgress + delta / repairDuration);
     if (repairProgress === 1) {
       repairingSystem.repaired = true;
       repairingSystem = null;
@@ -190,24 +267,54 @@ function update(delta) {
   levelStepOne.classList.toggle("active", tutorialStep === 1);
   levelStepTwo.classList.toggle("active", tutorialStep === 2);
   stepTwoProgress.textContent = `SYSTEMS ${repairedCount}/3 REPAIRED`;
+  if (currentLevel === 2) {
+    const pressureTargetMet = pressure >= levelTwoPressureRange.min && pressure <= levelTwoPressureRange.max;
+    pressureTargetStatus.textContent = pressureTargetMet ? "IN RANGE" : pressure < levelTwoPressureRange.min ? "TOO SHALLOW" : "TOO DEEP";
+    pressureTargetStatus.classList.toggle("in-range", pressureTargetMet);
+    oxygenTargetStatus.textContent = oxygen >= levelTwoOxygenTarget ? "IN RANGE" : "LOW";
+    oxygenTargetStatus.classList.toggle("in-range", oxygen >= levelTwoOxygenTarget);
+  }
   repairMeterFill.style.width = `${repairProgress * 100}%`;
-  if (repairingSystem) {
+  if (hazardNotice > 0) {
+    repairTarget.textContent = "HAZARD IMPACT";
+    repairStatus.textContent = "−14% O₂ • repair interrupted";
+    repairHint.textContent = `EVADE • ${hazardCooldown.toFixed(1)}s SHIELD`;
+  } else if (repairingSystem) {
     repairTarget.textContent = repairingSystem.name;
     repairStatus.textContent = `Repairing ${Math.round(repairProgress * 100)}%`;
     repairHint.textContent = "KEEP HOLDING E";
   } else if (nearbySystem) {
     repairTarget.textContent = nearbySystem.system.name;
-    repairStatus.textContent = nearbySystem.system.description;
-    repairHint.textContent = "HOLD E TO REPAIR";
+    if (!targetsMet) {
+      repairStatus.textContent = currentLevel === 2 && oxygen < levelTwoOxygenTarget
+        ? `Oxygen below ${levelTwoOxygenTarget}% target; find a cache.`
+        : `Hold pressure between ${levelTwoPressureRange.min}–${levelTwoPressureRange.max} ATM.`;
+      repairHint.textContent = "BOTH TARGETS REQUIRED";
+    } else {
+      repairStatus.textContent = nearbySystem.system.description;
+      repairHint.textContent = "HOLD E TO REPAIR";
+    }
   } else {
     repairTarget.textContent = damagedCount ? "SCAN FOR DAMAGE" : "SUBMARINE STABLE";
-    repairStatus.textContent = damagedCount ? "Swim to a marked system to inspect it." : "All damaged components repaired.";
-    repairHint.textContent = damagedCount ? "FOLLOW THE AMBER MARKERS" : "SYSTEMS NOMINAL";
+    repairStatus.textContent = damagedCount
+      ? currentLevel === 2 && !targetsMet
+        ? oxygen < levelTwoOxygenTarget
+          ? `Collect oxygen to reach ${levelTwoOxygenTarget}% or more.`
+          : `Adjust depth to ${levelTwoPressureRange.min}–${levelTwoPressureRange.max} ATM.`
+        : "Swim to a marked system to inspect it."
+      : "All damaged components repaired.";
+    repairHint.textContent = damagedCount ? currentLevel === 2 ? "AVOID MOVING HAZARDS" : "FOLLOW THE AMBER MARKERS" : "SYSTEMS NOMINAL";
   }
 
-  if (tutorialStep === 2 && damagedCount === 0 && oxygen > 0) {
-    running = false;
-    levelCompletePanel.hidden = false;
+  levelOneSteps.hidden = currentLevel === 2;
+  levelTwoGuide.hidden = currentLevel !== 2;
+  guideTitle.textContent = currentLevel === 2 ? "LEVEL 2 • PRESSURE RUN" : "LEVEL 1 • FIELD GUIDE";
+  levelTitle.textContent = currentLevel === 2 ? "LEVEL 2 • THE TRENCH" : "LEVEL 1 • THE ABYSS";
+  if (currentLevel === 1 && tutorialStep === 2 && damagedCount === 0 && oxygen > 0) {
+    setLevelComplete();
+  }
+  if (currentLevel === 2 && damagedCount === 0 && targetsMet && oxygen > 0) {
+    setLevelComplete();
   }
 }
 
@@ -329,6 +436,43 @@ function drawObstacles() {
         context.ellipse(0, -radius * 0.5, 5, 2, 0, 0, Math.PI * 2);
         context.fill();
       }
+    }
+    context.restore();
+  });
+}
+
+function drawMovingHazards(time) {
+  if (currentLevel !== 2) return;
+
+  const scale = Math.min(width, height) / 600;
+  movingHazards.forEach((hazard) => {
+    const x = hazard.x * width;
+    const y = hazard.y * height + Math.sin(time * 0.003 + hazard.phase) * 4 * scale;
+    context.save();
+    context.translate(x, y);
+    context.scale(scale, scale);
+    context.shadowColor = "rgba(255, 104, 120, 0.9)";
+    context.shadowBlur = 15;
+    context.fillStyle = "rgba(255, 105, 121, 0.18)";
+    context.strokeStyle = "rgba(255, 150, 154, 0.9)";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.arc(0, 0, hazard.radius, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.shadowBlur = 0;
+    context.fillStyle = "#ffb1a7";
+    context.beginPath();
+    context.arc(0, 0, 4, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "rgba(255, 137, 147, 0.8)";
+    context.lineWidth = 2;
+    for (let tentacle = -1; tentacle <= 1; tentacle += 1) {
+      const offset = tentacle * 7;
+      context.beginPath();
+      context.moveTo(offset, hazard.radius - 1);
+      context.quadraticCurveTo(offset + Math.sin(time * 0.004 + tentacle + hazard.phase) * 4, hazard.radius + 8, offset + 2, hazard.radius + 15);
+      context.stroke();
     }
     context.restore();
   });
@@ -472,6 +616,7 @@ function render(time) {
   update(delta);
   drawBackground(time);
   drawObstacles();
+  drawMovingHazards(time);
   drawRepairSystems(time);
   drawBubbles(delta);
   drawSupplies(time);
@@ -480,22 +625,40 @@ function render(time) {
 }
 
 function restartGame() {
-  oxygen = initialOxygen;
+  oxygen = currentLevel === 2 ? 78 : initialOxygen;
   pressure = 13;
   elapsed = 0;
   supplyCount = 0;
-  diver.x = 0.48;
-  diver.y = 0.59;
+  diver.x = currentLevel === 2 ? 0.11 : 0.48;
+  diver.y = currentLevel === 2 ? 0.5025 : 0.59;
   repairSystems.forEach((system) => {
     system.repaired = false;
+    [system.x, system.y] = currentLevel === 2 ? system.levelTwoPosition : system.levelOnePosition;
+  });
+  movingHazards.forEach((hazard) => {
+    hazard.x = hazard.startX;
+    hazard.y = hazard.startY;
+    hazard.direction = hazard.startDirection;
   });
   repairingSystem = null;
   repairProgress = 0;
-  tutorialStep = 1;
+  tutorialStep = currentLevel === 2 ? 2 : 1;
+  hazardCooldown = 0;
+  hazardNotice = 0;
+  levelOneSteps.hidden = currentLevel === 2;
+  levelTwoGuide.hidden = currentLevel !== 2;
+  guideTitle.textContent = currentLevel === 2 ? "LEVEL 2 • PRESSURE RUN" : "LEVEL 1 • FIELD GUIDE";
+  levelTitle.textContent = currentLevel === 2 ? "LEVEL 2 • THE TRENCH" : "LEVEL 1 • THE ABYSS";
+  gamePanel.classList.toggle("level-two-active", currentLevel === 2);
   running = true;
   gameOverPanel.hidden = true;
   levelCompletePanel.hidden = true;
   seedEnvironment();
+}
+
+function startLevelTwo() {
+  currentLevel = 2;
+  restartGame();
 }
 
 window.addEventListener("resize", resizeCanvas);
@@ -510,6 +673,12 @@ window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase())
 window.addEventListener("blur", () => keys.clear());
 restartButton.addEventListener("click", restartGame);
 replayLevelButton.addEventListener("click", restartGame);
+nextLevelButton.addEventListener("click", startLevelTwo);
 
+movingHazards.forEach((hazard) => {
+  hazard.startX = hazard.x;
+  hazard.startY = hazard.y;
+  hazard.startDirection = hazard.direction;
+});
 resizeCanvas();
 window.requestAnimationFrame(render);

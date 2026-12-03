@@ -26,7 +26,7 @@
         </canvas>
 
         <div class="game-heading">
-          <span class="eyebrow">LEVEL 1 • THE ABYSS</span>
+          <span id="level-title" class="eyebrow">LEVEL 1 • THE ABYSS</span>
           <h1>Stay <em>afloat.</em></h1>
           <p>Keep moving. Keep breathing.</p>
         </div>
@@ -55,8 +55,8 @@
 
         <aside class="repair-console" aria-label="Submarine repair systems">
           <div class="level-guide" aria-label="Level 1 objectives">
-            <span class="eyebrow">LEVEL 1 • FIELD GUIDE</span>
-            <ol class="level-steps">
+            <span id="guide-title" class="eyebrow">LEVEL 1 • FIELD GUIDE</span>
+            <ol id="level-one-steps" class="level-steps">
               <li id="level-step-one" class="level-step active">
                 <span class="step-number">01</span>
                 <span class="step-copy">
@@ -74,6 +74,17 @@
                 </span>
               </li>
             </ol>
+            <div id="level-two-guide" class="level-two-guide" hidden>
+              <p>Keep both gauges in range while you repair. Hazards patrol the trench.</p>
+              <div class="target-readout">
+                <span>PRESSURE <strong id="pressure-target-status">—</strong></span>
+                <span>8–11 ATM</span>
+              </div>
+              <div class="target-readout">
+                <span>OXYGEN <strong id="oxygen-target-status">—</strong></span>
+                <span>40% MIN</span>
+              </div>
+            </div>
           </div>
           <div class="repair-console-heading">
             <span class="eyebrow">DAMAGE CONTROL</span>
@@ -104,10 +115,11 @@
         </div>
 
         <div id="level-complete" class="game-over level-complete" hidden>
-          <span class="eyebrow">ALL SYSTEMS NOMINAL</span>
-          <h2>Level 1 complete</h2>
-          <p>You balanced your gauges and repaired the submarine.</p>
-          <button id="replay-level-button" type="button">Replay Level 1 <span aria-hidden="true">↗</span></button>
+          <span id="level-complete-eyebrow" class="eyebrow">ALL SYSTEMS NOMINAL</span>
+          <h2 id="level-complete-title">Level 1 complete</h2>
+          <p id="level-complete-copy">You balanced your gauges and repaired the submarine.</p>
+          <button id="next-level-button" type="button">Begin Level 2 <span aria-hidden="true">↗</span></button>
+          <button id="replay-level-button" class="secondary-game-button" type="button">Replay level <span aria-hidden="true">↻</span></button>
         </div>
       </section>
 
