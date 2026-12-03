@@ -163,8 +163,8 @@ function update(delta) {
   oxygenMeter.classList.toggle("low", oxygen < 30);
   oxygenValue.textContent = `${Math.ceil(oxygen)}%`;
   pressureMeter.style.width = `${Math.min(100, pressureRatio * 100)}%`;
-  pressureMeter.classList.toggle("warning", pressureRatio >= 0.75 && pressureRatio < 1);
-  pressureMeter.classList.toggle("critical", pressureRatio >= 1);
+  pressureMeter.classList.toggle("warning", (pressureRatio >= 0.75 && pressureRatio < 1) || (damagedRegulator && pressureRatio >= 0.6));
+  pressureMeter.classList.toggle("critical", pressureRatio >= 1 || (damagedRegulator && pressureRatio >= 0.85));
   pressureValue.textContent = `${pressure.toFixed(1)} ATM`;
   elapsedTime.textContent = formatTime(elapsed);
   suppliesValue.textContent = supplyCount.toString().padStart(2, "0");
