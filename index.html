@@ -54,6 +54,27 @@
         </aside>
 
         <aside class="repair-console" aria-label="Submarine repair systems">
+          <div class="level-guide" aria-label="Level 1 objectives">
+            <span class="eyebrow">LEVEL 1 • FIELD GUIDE</span>
+            <ol class="level-steps">
+              <li id="level-step-one" class="level-step active">
+                <span class="step-number">01</span>
+                <span class="step-copy">
+                  <strong>Stabilize the dive</strong>
+                  <small>Collect an oxygen cache, then rise to 100 m or shallower.</small>
+                  <small id="step-one-progress" class="step-progress">CACHE 0/1 • DEPTH 120/100 M</small>
+                </span>
+              </li>
+              <li id="level-step-two" class="level-step">
+                <span class="step-number">02</span>
+                <span class="step-copy">
+                  <strong>Repair the submarine</strong>
+                  <small>Hold E at all 3 amber systems. Avoid fixed obstacles.</small>
+                  <small id="step-two-progress" class="step-progress">SYSTEMS 0/3 REPAIRED</small>
+                </span>
+              </li>
+            </ol>
+          </div>
           <div class="repair-console-heading">
             <span class="eyebrow">DAMAGE CONTROL</span>
             <span id="repair-count" class="repair-count">3 SYSTEMS OFFLINE</span>
@@ -80,6 +101,13 @@
           <h2>Out of oxygen</h2>
           <p>You survived for <span id="final-time">00:00</span>.</p>
           <button id="restart-button" type="button">Dive again <span aria-hidden="true">↗</span></button>
+        </div>
+
+        <div id="level-complete" class="game-over level-complete" hidden>
+          <span class="eyebrow">ALL SYSTEMS NOMINAL</span>
+          <h2>Level 1 complete</h2>
+          <p>You balanced your gauges and repaired the submarine.</p>
+          <button id="replay-level-button" type="button">Replay Level 1 <span aria-hidden="true">↗</span></button>
         </div>
       </section>
 

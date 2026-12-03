@@ -17,6 +17,13 @@ const repairTarget = document.querySelector("#repair-target");
 const repairStatus = document.querySelector("#repair-status");
 const repairMeterFill = document.querySelector("#repair-meter-fill");
 const repairHint = document.querySelector("#repair-hint");
+const levelStepOne = document.querySelector("#level-step-one");
+const levelStepTwo = document.querySelector("#level-step-two");
+const stepOneProgress = document.querySelector("#step-one-progress");
+const stepTwoProgress = document.querySelector("#step-two-progress");
+const levelCompletePanel = document.querySelector("#level-complete");
+const replayLevelButton = document.querySelector("#replay-level-button");
+const initialOxygen = 72;
 
 const keys = new Set();
 const diver = { x: 0.48, y: 0.59, radius: 23, speed: 0.26 };
@@ -35,7 +42,7 @@ const obstacles = [
 let width = 0;
 let height = 0;
 let pixelRatio = 1;
-let oxygen = 100;
+let oxygen = initialOxygen;
 let pressure = 13;
 let elapsed = 0;
 let lastFrame = 0;
@@ -43,6 +50,7 @@ let running = true;
 let supplyCount = 0;
 let repairingSystem = null;
 let repairProgress = 0;
+let tutorialStep = 1;
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -70,7 +78,7 @@ function seedEnvironment() {
     });
   }
 
-  [[0.2, 0.72], [0.52, 0.27], [0.91, 0.48]].forEach(([x, y]) => {
+  [[0.2, 0.4], [0.52, 0.27], [0.91, 0.48]].forEach(([x, y]) => {
     supplies.push({ x: width * x, y: height * y, collected: false });
   });
 }
@@ -127,6 +135,10 @@ function update(delta) {
     }
   });
 
+  if (tutorialStep === 1 && supplyCount > 0 && depth <= 100) {
+    tutorialStep = 2;
+  }
+
   const nearbySystem = repairSystems
     .filter((system) => !system.repaired)
     .map((system) => ({
@@ -158,6 +170,7 @@ function update(delta) {
   }
 
   const damagedCount = repairSystems.filter((system) => !system.repaired).length;
+  const repairedCount = repairSystems.length - damagedCount;
   const pressureRatio = pressure / 21;
   oxygenMeter.style.width = `${oxygen}%`;
   oxygenMeter.classList.toggle("low", oxygen < 30);
@@ -171,6 +184,12 @@ function update(delta) {
   depthReadout.textContent = `DEPTH ${Math.round(depth)} M`;
   repairCount.textContent = damagedCount === 0 ? "ALL SYSTEMS ONLINE" : `${damagedCount} SYSTEM${damagedCount === 1 ? "" : "S"} OFFLINE`;
   repairCount.classList.toggle("systems-online", damagedCount === 0);
+  stepOneProgress.textContent = `CACHE ${Math.min(supplyCount, 1)}/1 • DEPTH ${Math.round(depth)}/100 M`;
+  stepOneProgress.setAttribute("aria-label", supplyCount > 0 ? `Oxygen cache collected; current depth ${Math.round(depth)} meters, target 100 meters` : `Oxygen cache needed; current depth ${Math.round(depth)} meters, target 100 meters`);
+  levelStepOne.classList.toggle("complete", tutorialStep > 1);
+  levelStepOne.classList.toggle("active", tutorialStep === 1);
+  levelStepTwo.classList.toggle("active", tutorialStep === 2);
+  stepTwoProgress.textContent = `SYSTEMS ${repairedCount}/3 REPAIRED`;
   repairMeterFill.style.width = `${repairProgress * 100}%`;
   if (repairingSystem) {
     repairTarget.textContent = repairingSystem.name;
@@ -184,6 +203,11 @@ function update(delta) {
     repairTarget.textContent = damagedCount ? "SCAN FOR DAMAGE" : "SUBMARINE STABLE";
     repairStatus.textContent = damagedCount ? "Swim to a marked system to inspect it." : "All damaged components repaired.";
     repairHint.textContent = damagedCount ? "FOLLOW THE AMBER MARKERS" : "SYSTEMS NOMINAL";
+  }
+
+  if (tutorialStep === 2 && damagedCount === 0) {
+    running = false;
+    levelCompletePanel.hidden = false;
   }
 }
 
@@ -456,7 +480,7 @@ function render(time) {
 }
 
 function restartGame() {
-  oxygen = 100;
+  oxygen = initialOxygen;
   pressure = 13;
   elapsed = 0;
   supplyCount = 0;
@@ -467,8 +491,10 @@ function restartGame() {
   });
   repairingSystem = null;
   repairProgress = 0;
+  tutorialStep = 1;
   running = true;
   gameOverPanel.hidden = true;
+  levelCompletePanel.hidden = true;
   seedEnvironment();
 }
 
@@ -483,6 +509,7 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
 window.addEventListener("blur", () => keys.clear());
 restartButton.addEventListener("click", restartGame);
+replayLevelButton.addEventListener("click", restartGame);
 
 resizeCanvas();
 window.requestAnimationFrame(render);
