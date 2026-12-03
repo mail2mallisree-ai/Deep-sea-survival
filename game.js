@@ -224,8 +224,9 @@ function endGame(reason) {
 function update(delta) {
   if (!running) return;
 
-  elapsed = Math.min(levelTimeLimit, elapsed + delta);
-  score += delta * survivalPointsPerSecond;
+  const activeDelta = Math.min(delta, levelTimeLimit - elapsed);
+  elapsed += activeDelta;
+  score += activeDelta * survivalPointsPerSecond;
   hazardCooldown = Math.max(0, hazardCooldown - delta);
   hazardNotice = Math.max(0, hazardNotice - delta);
   obstacleNotice = Math.max(0, obstacleNotice - delta);
@@ -363,6 +364,7 @@ function update(delta) {
   pressureMeter.classList.toggle("critical", pressureRatio >= 1 || (damagedRegulator && pressureRatio >= 0.85));
   pressureValue.textContent = `${pressure.toFixed(1)} ATM`;
   countdownTime.textContent = formatTime(timeRemaining);
+  countdownTime.classList.toggle("urgent", timeRemaining <= 15);
   suppliesValue.textContent = supplyCount.toString().padStart(2, "0");
   scoreValue.textContent = Math.floor(score).toString().padStart(6, "0");
   depthReadout.textContent = `DEPTH ${Math.round(depth)} M`;

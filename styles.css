@@ -264,6 +264,10 @@ h1 em {
   color: var(--mint);
 }
 
+.timer-row .hud-value.urgent {
+  color: #ff9a76;
+}
+
 .score-row {
   margin-bottom: 12px;
 }
