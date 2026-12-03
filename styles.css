@@ -556,7 +556,7 @@ h1 em {
   }
 
   .repair-console {
-    bottom: 125px;
+    bottom: 104px;
     left: 17px;
     width: min(330px, calc(100% - 34px));
     padding: 11px;
