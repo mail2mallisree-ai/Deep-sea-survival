@@ -42,7 +42,9 @@ Players must complete survival and repair objectives, avoid underwater obstacles
 - Static and dynamic underwater obstacles.
 - Sprite-based collision detection.
 - Real-time HUD display.
-- Score and timer tracking.
+- Live oxygen, pressure, repair progress, score, and countdown HUD.
+- 120-second countdown for each level; running out of time ends the run.
+- Score awards for survival, oxygen caches, and completed repairs, with penalties for collisions and a time-remaining completion bonus.
 - Restart functionality.
 - Win and lose game states.
 
@@ -117,7 +119,9 @@ The game includes a real-time Heads-Up Display (HUD) to monitor:
 - Submarine pressure.
 - Repair progress.
 - Player score.
-- Remaining game time.
+- Remaining time in the 120-second level countdown.
+
+The score increases by 2 points per second survived, 100 points per oxygen cache, and 250 points per completed repair. Static impacts deduct 25 points, moving-hazard impacts deduct 100 points, and completing a level awards 10 points for each second left. Score carries into Level 2; replaying a level resets it.
 
 The game tracks player progress and provides appropriate victory or failure states based on gameplay objectives.
 

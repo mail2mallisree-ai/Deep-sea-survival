@@ -47,9 +47,13 @@
             <span id="supplies-value" class="hud-value">00</span>
           </div>
           <div class="hud-divider"></div>
+          <div class="hud-row score-row">
+            <span class="hud-label">SCORE</span>
+            <span id="score-value" class="hud-value">000000</span>
+          </div>
           <div class="hud-row timer-row">
-            <span class="hud-label">TIME BELOW</span>
-            <span id="elapsed-time" class="hud-value">00:00</span>
+            <span class="hud-label">TIME LEFT</span>
+            <span id="countdown-time" class="hud-value">02:00</span>
           </div>
         </aside>
 
@@ -109,8 +113,12 @@
 
         <div id="game-over" class="game-over" hidden>
           <span class="eyebrow">SIGNAL LOST</span>
-          <h2>Out of oxygen</h2>
-          <p>You survived for <span id="final-time">00:00</span>.</p>
+          <h2 id="game-over-title">Out of oxygen</h2>
+          <p id="game-over-copy">The submarine ran out of breathable air.</p>
+          <div class="game-over-stats">
+            <span>TIME BELOW <strong id="final-time">00:00</strong></span>
+            <span>SCORE <strong id="final-score">000000</strong></span>
+          </div>
           <button id="restart-button" type="button">Dive again <span aria-hidden="true">↗</span></button>
         </div>
 

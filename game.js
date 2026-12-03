@@ -6,11 +6,15 @@ const oxygenMeter = document.querySelector("#oxygen-meter");
 const oxygenValue = document.querySelector("#oxygen-value");
 const pressureMeter = document.querySelector("#pressure-meter");
 const pressureValue = document.querySelector("#pressure-value");
-const elapsedTime = document.querySelector("#elapsed-time");
+const countdownTime = document.querySelector("#countdown-time");
 const gameOverPanel = document.querySelector("#game-over");
+const gameOverTitle = document.querySelector("#game-over-title");
+const gameOverCopy = document.querySelector("#game-over-copy");
 const finalTime = document.querySelector("#final-time");
+const finalScore = document.querySelector("#final-score");
 const restartButton = document.querySelector("#restart-button");
 const suppliesValue = document.querySelector("#supplies-value");
+const scoreValue = document.querySelector("#score-value");
 const depthReadout = document.querySelector("#depth");
 const repairCount = document.querySelector("#repair-count");
 const repairTarget = document.querySelector("#repair-target");
@@ -36,6 +40,8 @@ const levelOneSteps = document.querySelector("#level-one-steps");
 const gamePanel = document.querySelector(".game-panel");
 const levelGuide = document.querySelector("#level-guide");
 const initialOxygen = 72;
+const levelTimeLimit = 120;
+const survivalPointsPerSecond = 2;
 const levelTwoOxygenTarget = 40;
 const levelTwoPressureRange = { min: 8, max: 11 };
 
@@ -64,6 +70,7 @@ let pixelRatio = 1;
 let oxygen = initialOxygen;
 let pressure = 13;
 let elapsed = 0;
+let score = 0;
 let lastFrame = 0;
 let running = true;
 let supplyCount = 0;
@@ -189,21 +196,36 @@ function isWithinLevelTwoTargets() {
 }
 
 function setLevelComplete() {
+  const timeBonus = Math.floor(Math.max(0, levelTimeLimit - elapsed)) * 10;
+  score += timeBonus;
+  scoreValue.textContent = Math.floor(score).toString().padStart(6, "0");
   running = false;
   levelCompletePanel.hidden = false;
   nextLevelButton.hidden = currentLevel !== 1;
   levelCompleteEyebrow.textContent = currentLevel === 1 ? "ALL SYSTEMS NOMINAL" : "DUAL TARGETS MAINTAINED";
   levelCompleteTitle.textContent = `Level ${currentLevel} complete`;
   levelCompleteCopy.textContent = currentLevel === 1
-    ? "You balanced your gauges and repaired the submarine."
-    : "You held pressure and oxygen in range while repairing the submarine.";
+    ? `You balanced your gauges and repaired the submarine. Time bonus: +${timeBonus}.`
+    : `You held pressure and oxygen in range while repairing the submarine. Time bonus: +${timeBonus}.`;
   replayLevelButton.textContent = `Replay Level ${currentLevel} ↻`;
+}
+
+function endGame(reason) {
+  running = false;
+  gameOverTitle.textContent = reason === "oxygen" ? "Out of oxygen" : "Time expired";
+  gameOverCopy.textContent = reason === "oxygen"
+    ? "The submarine ran out of breathable air."
+    : "The mission countdown reached zero.";
+  finalTime.textContent = formatTime(elapsed);
+  finalScore.textContent = Math.floor(score).toString().padStart(6, "0");
+  gameOverPanel.hidden = false;
 }
 
 function update(delta) {
   if (!running) return;
 
-  elapsed += delta;
+  elapsed = Math.min(levelTimeLimit, elapsed + delta);
+  score += delta * survivalPointsPerSecond;
   hazardCooldown = Math.max(0, hazardCooldown - delta);
   hazardNotice = Math.max(0, hazardNotice - delta);
   obstacleNotice = Math.max(0, obstacleNotice - delta);
@@ -256,12 +278,14 @@ function update(delta) {
   obstacleNotice = obstacleCollision ? 0.65 : obstacleNotice;
   if (obstacleCollision && obstacleDamageCooldown === 0) {
     oxygen = Math.max(0, oxygen - 5);
+    score = Math.max(0, score - 25);
     obstacleDamageCooldown = 1.25;
     repairingSystem = null;
     repairProgress = 0;
   }
   if (hazardCollision && hazardCooldown === 0) {
     oxygen = Math.max(0, oxygen - 14);
+    score = Math.max(0, score - 100);
     hazardCooldown = 1.5;
     hazardNotice = 2.5;
     repairingSystem = null;
@@ -285,6 +309,7 @@ function update(delta) {
       supply.collected = true;
       supplyCount += 1;
       oxygen = Math.min(100, oxygen + 18);
+      score += 100;
     }
   });
 
@@ -310,6 +335,7 @@ function update(delta) {
     repairProgress = Math.min(1, repairProgress + delta / repairDuration);
     if (repairProgress === 1) {
       repairingSystem.repaired = true;
+      score += 250;
       repairingSystem = null;
       repairProgress = 0;
     }
@@ -318,10 +344,11 @@ function update(delta) {
     repairProgress = 0;
   }
 
+  const timeRemaining = Math.max(0, levelTimeLimit - elapsed);
   if (oxygen === 0) {
-    running = false;
-    finalTime.textContent = formatTime(elapsed);
-    gameOverPanel.hidden = false;
+    endGame("oxygen");
+  } else if (timeRemaining === 0) {
+    endGame("time");
   }
 
   const damagedCount = repairSystems.filter((system) => !system.repaired).length;
@@ -335,8 +362,9 @@ function update(delta) {
   pressureMeter.classList.toggle("warning", (pressureRatio >= 0.75 && pressureRatio < 1) || (damagedRegulator && pressureRatio >= 0.6));
   pressureMeter.classList.toggle("critical", pressureRatio >= 1 || (damagedRegulator && pressureRatio >= 0.85));
   pressureValue.textContent = `${pressure.toFixed(1)} ATM`;
-  elapsedTime.textContent = formatTime(elapsed);
+  countdownTime.textContent = formatTime(timeRemaining);
   suppliesValue.textContent = supplyCount.toString().padStart(2, "0");
+  scoreValue.textContent = Math.floor(score).toString().padStart(6, "0");
   depthReadout.textContent = `DEPTH ${Math.round(depth)} M`;
   repairCount.textContent = damagedCount === 0 ? "ALL SYSTEMS ONLINE" : `${damagedCount} SYSTEM${damagedCount === 1 ? "" : "S"} OFFLINE`;
   repairCount.classList.toggle("systems-online", damagedCount === 0);
@@ -394,10 +422,10 @@ function update(delta) {
   levelGuide.setAttribute("aria-label", `Level ${currentLevel} objectives`);
   guideTitle.textContent = currentLevel === 2 ? "LEVEL 2 • PRESSURE RUN" : "LEVEL 1 • FIELD GUIDE";
   levelTitle.textContent = currentLevel === 2 ? "LEVEL 2 • THE TRENCH" : "LEVEL 1 • THE ABYSS";
-  if (currentLevel === 1 && tutorialStep === 2 && damagedCount === 0 && oxygen > 0) {
+  if (running && currentLevel === 1 && tutorialStep === 2 && damagedCount === 0 && oxygen > 0) {
     setLevelComplete();
   }
-  if (currentLevel === 2 && damagedCount === 0 && targetsMet && oxygen > 0) {
+  if (running && currentLevel === 2 && damagedCount === 0 && targetsMet && oxygen > 0) {
     setLevelComplete();
   }
 }
@@ -708,10 +736,11 @@ function render(time) {
   window.requestAnimationFrame(render);
 }
 
-function restartGame() {
+function restartGame(resetScore = true) {
   oxygen = currentLevel === 2 ? 78 : initialOxygen;
   pressure = 13;
   elapsed = 0;
+  if (resetScore) score = 0;
   supplyCount = 0;
   diver.x = currentLevel === 2 ? 0.11 : 0.48;
   diver.y = currentLevel === 2 ? 0.5025 : 0.59;
@@ -745,7 +774,7 @@ function restartGame() {
 
 function startLevelTwo() {
   currentLevel = 2;
-  restartGame();
+  restartGame(false);
 }
 
 window.addEventListener("resize", resizeCanvas);
